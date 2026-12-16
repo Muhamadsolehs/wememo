@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeMemo — Couple Passport Wrapped — Soleh &amp; Alya</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css?v=12" />
+</head>
+<body>
+  <!-- =========================================
+       1. GREEN CUTTING MAT BACKGROUND & RULERS
+       ========================================= -->
+  <div class="cutting-mat"></div>
+  <div class="mat-frame">
+    <div id="rulerTop" class="absolute -top-5 left-0 right-0 flex justify-between px-3 font-mono-hud text-[9px] text-white/45 select-none"></div>
+    <div id="rulerBottom" class="absolute -bottom-5 left-0 right-0 flex justify-between px-3 font-mono-hud text-[9px] text-white/45 select-none"></div>
+    <div id="rulerLeft" class="absolute top-0 bottom-0 -left-6 flex flex-col justify-between py-4 font-mono-hud text-[9px] text-white/45 select-none"></div>
+    <div id="rulerRight" class="absolute top-0 bottom-0 -right-6 flex flex-col justify-between py-4 font-mono-hud text-[9px] text-white/45 select-none"></div>
+    <div class="absolute bottom-1.5 left-2.5 font-mono-hud text-[8.5px] tracking-widest text-white/30 hidden sm:block">COUPLE PASSPORT STUDIO</div>
+  </div>
+
+  <!-- =========================================
+       2. ANIMATED DAPPLED LEAF SHADOWS
+       ========================================= -->
+  <div class="leaf-shadow-overlay">
+    <svg viewBox="0 0 1440 900" class="w-full h-full" preserveAspectRatio="xMidYMid slice">
+      <g fill="#071911">
+        <ellipse cx="140" cy="180" rx="190" ry="95" transform="rotate(-24 140 180)" />
+        <ellipse cx="320" cy="110" rx="140" ry="70" transform="rotate(15 320 110)" />
+        <ellipse cx="120" cy="480" rx="220" ry="110" transform="rotate(-18 120 480)" />
+        <ellipse cx="260" cy="680" rx="180" ry="88" transform="rotate(22 260 680)" />
+        <ellipse cx="640" cy="740" rx="210" ry="95" transform="rotate(-12 640 740)" />
+        <ellipse cx="1240" cy="160" rx="230" ry="105" transform="rotate(28 1240 160)" />
+        <ellipse cx="1100" cy="360" rx="165" ry="75" transform="rotate(-22 1100 360)" />
+        <ellipse cx="1320" cy="540" rx="210" ry="100" transform="rotate(14 1320 540)" />
+        <ellipse cx="1020" cy="780" rx="195" ry="85" transform="rotate(-16 1020 780)" />
+        <path d="M520,-20 C590,120 690,170 760,290 C680,250 560,210 470,90 Z" opacity="0.7" />
+        <path d="M880,920 C830,780 730,720 670,610 C750,640 850,690 930,810 Z" opacity="0.65" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- =========================================
+       3. FLOATING ANIMATED FOUNTAIN PEN (EDIT)
+       ========================================= -->
+  <div id="floatingPen" class="hidden">
+    <svg viewBox="0 0 64 64" class="w-full h-full">
+      <g transform="rotate(32 32 32)">
+        <rect x="26" y="4" width="12" height="34" rx="5" fill="#2347d8" stroke="#ffffff" stroke-width="2" />
+        <rect x="25" y="34" width="14" height="5" rx="1.5" fill="#fbbf24" />
+        <path d="M27 39 L37 39 L32 58 Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.2" />
+        <circle cx="32" cy="46" r="1.8" fill="#171615" />
+        <line x1="32" y1="48" x2="32" y2="57" stroke="#171615" stroke-width="1.2" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- =========================================
+       4. VIEW MODE PILL (DEFAULT) & EDIT MODE HUD
+       ========================================= -->
+  <!-- Minimalist View Mode Pill (Only visible when Edit Mode is OFF) -->
+  <div id="viewModePill" class="view-mode-pill fixed top-3 left-1/2 -translate-x-1/2 z-40 hud-pill rounded-full pl-3.5 pr-1.5 py-1 flex items-center gap-2.5">
+    <div class="flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+      <span id="viewModeTitle" class="text-xs font-medium text-neutral-200 tracking-wide whitespace-nowrap">Soleh &amp; Alya · Passport 2026</span>
+    </div>
+    <span class="w-px h-3.5 bg-white/15"></span>
+    <button onclick="toggleEditMode()" title="Aktifkan Mode Edit (Shortcut: E)"
+      class="px-3 py-1 rounded-full bg-white/10 hover:bg-amber-400 hover:text-neutral-950 text-xs font-semibold text-white transition-all whitespace-nowrap">
+      ✏️ Mode Edit
+    </button>
+  </div>
+
+  <!-- Top Game HUD Bar (Only visible when Edit Mode is ON) -->
+  <header id="editTopHud" class="edit-ui-top fixed top-2.5 left-1/2 z-40 flex items-center gap-2 max-w-[96vw]">
+    <!-- Couple Badge + Level XP -->
+    <div class="hud-pill rounded-full px-3 py-1.5 flex items-center gap-2.5 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs">📘</span>
+        <span id="hudCoupleBadge" class="font-mono-hud text-[10.5px] font-bold text-white tracking-wide">SOLEH &amp; ALYA</span>
+      </div>
+      <div class="hidden md:flex items-center gap-2 border-l border-white/15 pl-2.5">
+        <span id="hudRankBadge" class="font-mono-hud text-[9.5px] font-bold text-amber-300">LV.4</span>
+        <div class="w-16 h-1.5 bg-white/15 rounded-full overflow-hidden">
+          <div id="hudXpFill" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 75%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Year Cartridge Switcher -->
+    <div class="hud-pill rounded-full px-2.5 py-1 flex items-center gap-1 shrink-0">
+      <div id="yearCartridgeBar" class="flex items-center gap-1"></div>
+      <button onclick="addNewYear()" title="Tambah Cartridge Tahun Baru"
+        class="px-2 py-0.5 rounded-full bg-white/10 hover:bg-amber-400 hover:text-neutral-950 font-mono-hud text-[10px] font-bold transition-all">
+        +
+      </button>
+    </div>
+
+    <!-- Spread Indicator Pill -->
+    <div id="hudSpreadPill" class="hidden lg:flex hud-pill rounded-full px-3 py-1.5 font-mono-hud text-[10px] font-bold text-sky-200 tracking-wide shrink-0">
+      HAL 01/15 · SAMPUL
+    </div>
+
+    <!-- Supabase DB Cartridge -->
+    <button onclick="openSupabaseModal()"
+      class="hud-pill rounded-full px-3 py-1.5 flex items-center gap-1.5 hover:border-emerald-400/60 transition-all shrink-0">
+      <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+      <span id="dbStatusText" class="font-mono-hud text-[10px] font-bold text-neutral-100">LOKAL</span>
+    </button>
+
+    <!-- Exit Edit Mode Button -->
+    <button onclick="toggleEditMode()" title="Kembali ke Mode Tampilan Bersih (Shortcut: E)"
+      class="rounded-full px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-mono-hud text-[10px] font-bold shadow-lg transition-all shrink-0">
+      ✓ Selesai Edit
+    </button>
+  </header>
+
+  <!-- =========================================
+       5. LEFT TABLETOP DESK TOOLS (EDIT MODE ONLY)
+       ========================================= -->
+  <aside id="editLeftDock" class="edit-ui-left fixed left-3.5 top-1/2 z-40 hidden sm:flex flex-col gap-3">
+    <!-- Tool 1: Pulpen Animasi -->
+    <button id="toolPenBtn" onclick="togglePenMode()" title="Aktifkan/Matikan Pulpen Tulis Langsung"
+      class="desk-tool-btn hud-pill rounded-2xl p-2.5 w-[72px] flex flex-col items-center gap-1 text-center">
+      <svg viewBox="0 0 48 48" class="w-8 h-8">
+        <g transform="rotate(35 24 24)">
+          <rect x="20" y="5" width="8" height="25" rx="3" fill="#3b82f6" stroke="#fff" stroke-width="1.5" />
+          <rect x="19" y="27" width="10" height="3" rx="1" fill="#facc15" />
+          <path d="M21 30 L27 30 L24 41 Z" fill="#facc15" />
+        </g>
+      </svg>
+      <span class="font-mono-hud text-[8.5px] font-bold text-blue-200 leading-tight">Pulpen</span>
+    </button>
+
+    <!-- Tool 2: Stempel Karet -->
+    <button onclick="openStampModal()" title="Cap Momen Baru (+ Multi-Foto)"
+      class="desk-tool-btn hud-pill rounded-2xl p-2.5 w-[72px] flex flex-col items-center gap-1 text-center">
+      <svg viewBox="0 0 48 48" class="w-8 h-8">
+        <circle cx="24" cy="12" r="6" fill="#d97706" stroke="#fef3c7" stroke-width="1.5" />
+        <rect x="21" y="16" width="6" height="11" rx="2" fill="#b45309" />
+        <rect x="10" y="26" width="28" height="7" rx="2.5" fill="#d97706" stroke="#fef3c7" stroke-width="1.4" />
+        <rect x="12" y="33" width="24" height="4" rx="1" fill="#f26d68" />
+      </svg>
+      <span class="font-mono-hud text-[8.5px] font-bold text-rose-200 leading-tight">+ Cap Momen</span>
+    </button>
+
+    <!-- Tool 3: Kamera Vintage -->
+    <button onclick="openCameraModal()" title="Studio Kamera Halftone"
+      class="desk-tool-btn hud-pill rounded-2xl p-2.5 w-[72px] flex flex-col items-center gap-1 text-center">
+      <svg viewBox="0 0 48 48" class="w-8 h-8">
+        <rect x="7" y="15" width="34" height="22" rx="4" fill="#27272a" stroke="#e4e4e7" stroke-width="1.5" />
+        <rect x="14" y="11" width="12" height="5" rx="1.5" fill="#d4d4d8" />
+        <circle cx="25" cy="26" r="7.5" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2" />
+        <circle cx="23" cy="24" r="2" fill="#ffffff" opacity="0.7" />
+        <circle cx="35" cy="20" r="2" fill="#facc15" />
+      </svg>
+      <span class="font-mono-hud text-[8.5px] font-bold text-sky-200 leading-tight">Studio Foto</span>
+    </button>
+  </aside>
+
+  <!-- =========================================
+       6. LEFT / RIGHT CIRCULAR SPREAD ARROWS
+       ========================================= -->
+  <button id="prevSpreadBtn" onclick="changeSpread(-1)"
+    class="fixed top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full hud-pill flex items-center justify-center text-white hover:bg-white/20 disabled:opacity-25 disabled:pointer-events-none">
+    <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+  </button>
+
+  <button id="nextSpreadBtn" onclick="changeSpread(1)"
+    class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full hud-pill flex items-center justify-center text-white hover:bg-white/20 disabled:opacity-25 disabled:pointer-events-none transition-all">
+    <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+  </button>
+
+  <!-- =========================================
+       7. CENTER OPEN PASSPORT BOOK STAGE
+       ========================================= -->
+  <main class="stage-wrapper">
+    <!-- Closed Passport Cover -->
+    <div id="coverBook" class="cover-book"></div>
+
+    <div id="bookAssembly" class="book-assembly">
+      <!-- Protruding Vintage Postcard Tab -->
+      <div class="postcard-tab" onclick="goToSpread(1)" title="Kembali ke halaman paspor">
+        <span id="postcardTabText" class="font-serif-ed text-xs font-semibold text-sky-900 whitespace-nowrap">Greetings from Soleh &amp; Alya</span>
+      </div>
+
+      <!-- Pull-Out Heatmap Card (Slides out on Spread 2) -->
+      <aside class="pullout-card">
+        <div class="flex items-center justify-between border-b border-neutral-300 pb-1.5">
+          <span id="heatmapYearLabel" class="font-mono-hud text-[11px] font-bold tracking-wider text-neutral-800">2026</span>
+          <span class="font-mono-hud text-[8px] text-neutral-500 uppercase">ACTIVITY LOG</span>
+        </div>
+        <div id="heatmapRows" class="flex-1 flex flex-col justify-center gap-0.5 my-1.5"></div>
+        <div class="flex items-center justify-between pt-1.5 border-t border-neutral-300 font-mono-hud text-[7.5px] font-bold text-neutral-600">
+          <div class="flex items-center gap-1">
+            <span>LESS</span>
+            <span class="w-1.5 h-2.5 bg-neutral-300 rounded-[1px]"></span>
+            <span class="w-1.5 h-2.5 bg-neutral-600 rounded-[1px]"></span>
+            <span class="w-1.5 h-2.5 bg-neutral-950 rounded-[1px]"></span>
+            <span>MORE</span>
+          </div>
+          <span id="heatmapDaysLabel">0 HARI</span>
+        </div>
+      </aside>
+
+      <!-- Open 2.5D Passport Book -->
+      <div class="passport-book">
+        <div class="book-pages">
+          <!-- Dynamic Spread Content -->
+          <div id="spreadCanvas" class="spread-canvas"></div>
+          <!-- Center Spine Shadow & Stitches -->
+          <div class="spine-overlay"></div>
+          <div class="spine-stitches">
+            <span class="spine-stitch"></span>
+            <span class="spine-stitch"></span>
+            <span class="spine-stitch"></span>
+            <span class="spine-stitch"></span>
+            <span class="spine-stitch"></span>
+            <span class="spine-stitch"></span>
+          </div>
+          <!-- Subtle Interactive Bottom Corner Peels -->
+          <button id="cornerPrevBtn" onclick="changeSpread(-1)" title="Balik ke halaman sebelumnya" class="corner-peel peel-left"></button>
+          <button id="cornerNextBtn" onclick="changeSpread(1)" title="Buka halaman berikutnya" class="corner-peel peel-right"></button>
+        </div>
+        <!-- 3D Paper Page-Turn Overlay Stage -->
+        <div id="pageTurnStage" class="page-turn-stage"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================================
+       8. BOTTOM MONTHLY INDEX BAR (EDIT MODE ONLY)
+       ========================================= -->
+  <nav id="editBottomBar" class="edit-ui-bottom fixed bottom-2.5 left-1/2 z-40 hud-pill rounded-2xl px-2.5 py-1.5 flex items-center gap-1 max-w-[96vw] overflow-x-auto thin-scroll">
+    <div id="chapterIndexBar" class="flex items-center gap-1"></div>
+    <!-- Mobile Quick Tools -->
+    <div class="flex sm:hidden items-center gap-1 border-l border-white/15 pl-2 ml-1 shrink-0">
+      <button onclick="togglePenMode()" class="px-2 py-1 rounded-lg bg-white/10 text-xs">✒️</button>
+      <button onclick="openStampModal()" class="px-2 py-1 rounded-lg bg-white/10 text-xs">🔖</button>
+      <button onclick="openCameraModal()" class="px-2 py-1 rounded-lg bg-white/10 text-xs">📷</button>
+    </div>
+  </nav>
+
+  <!-- =========================================
+       9. TOAST NOTIFICATION
+       ========================================= -->
+  <div id="toastBox" class="fixed top-14 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
+    <div class="hud-pill border-amber-400/50 rounded-xl px-4 py-2 flex items-center gap-2 text-xs">
+      <span id="toastIcon">✨</span>
+      <span id="toastText" class="font-medium text-white">Tersimpan!</span>
+    </div>
+  </div>
+
+  <!-- =========================================
+       10. MODAL: BOARDING PASS STAMP INPUT (+ MULTI-PHOTO)
+       ========================================= -->
+  <div id="stampModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4" onclick="closeStampModal()">
+    <div class="ticket-card max-w-lg w-full max-h-[92vh] overflow-y-auto thin-scroll" onclick="event.stopPropagation()">
+      <!-- Stamp Slam Visual Feedback -->
+      <div id="stampSlamBadge" class="hidden absolute inset-0 z-30 bg-white/80 items-center justify-center">
+        <div class="stamp-slam-anim border-4 border-[#2347d8] text-[#2347d8] rounded-full w-40 h-40 flex flex-col items-center justify-center font-display text-2xl tracking-wider bg-[#f5f2ea]/95 shadow-xl">
+          <span>STAMPED!</span>
+          <span class="font-mono-hud text-[9.5px] font-bold">TERCAP DI PASPOR</span>
+        </div>
+      </div>
+
+      <!-- Ticket Header -->
+      <div class="bg-[#1b3886] text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
+        <div>
+          <div class="font-mono-hud text-[9px] tracking-widest text-amber-300 uppercase">BOARDING PASS KENANGAN</div>
+          <h3 id="stampModalHeading" class="font-display text-2xl tracking-wide uppercase">CAP MOMEN BARU</h3>
+        </div>
+        <button onclick="closeStampModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold">✕</button>
+      </div>
+
+      <!-- Ticket Body Form -->
+      <form id="momentForm" onsubmit="submitMoment(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="editMomentId" value="" />
+
+        <!-- Category Ink Stamp Selector -->
+        <div>
+          <label class="block font-mono-hud text-[9.5px] font-bold text-neutral-500 uppercase mb-1.5">PILIH STEMPEL KATEGORI</label>
+          <div id="catStampButtons" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-mono-hud text-[9.5px] font-bold text-neutral-500 uppercase mb-1">JUDUL MOMEN</label>
+            <input id="inputMomentTitle" type="text" required placeholder="Ngopi sore di Braga" class="w-full px-3 py-2 rounded-xl bg-white border border-neutral-300 text-xs font-medium focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block font-mono-hud text-[9.5px] font-bold text-neutral-500 uppercase mb-1">LOKASI / KOTA</label>
+            <input id="inputMomentLocation" type="text" required placeholder="Bandung" class="w-full px-3 py-2 rounded-xl bg-white border border-neutral-300 text-xs font-medium focus:outline-none focus:border-blue-600" />
+          </div>
+        </div>
+
+        <div class="ticket-divider pt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+          <div>
+            <label class="block font-mono-hud text-[9.5px] font-bold text-neutral-500 uppercase mb-1">TANGGAL MOMEN</label>
+            <input id="inputMomentDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-white border border-neutral-300 font-mono-hud text-xs focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block font-mono-hud text-[9.5px] font-bold text-neutral-500 uppercase mb-1">FOTO POLAROID (BISA BANYAK)</label>
+            <label class="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-dashed border-blue-400 text-blue-800 font-mono-hud text-[10.5px] font-bold cursor-pointer transition-all">
+              <span>📷 Pilih Banyak Foto</span>
+              <input id="inputMomentPhotos" type="file" multiple accept="image/*" onchange="handleMultiPhotoUpload(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Multi-Photo Thumbnail Preview Strip -->
+        <div id="multiPhotoPreviewWrap" class="hidden">
+          <div class="flex items-center justify-between mb-1">
+            <span id="multiPhotoCountLabel" class="font-mono-hud text-[9.5px] font-bold text-emerald-700">0 FOTO SIAP DITEMPEL</span>
+            <span class="font-mono-hud text-[8.5px] text-neutral-400">Kompresi otomatis aktif</span>
+          </div>
+          <div id="multiPhotoPreviewGrid" class="flex gap-2 overflow-x-auto pb-1 thin-scroll"></div>
+        </div>
+
+        <div>
+          <label class="block font-mono-hud text-[9.5px] font-bold text-neutral-500 uppercase mb-1">CERITA SINGKAT</label>
+          <textarea id="inputMomentNote" rows="2" placeholder="Cerita manis di balik momen kalian..." class="w-full px-3 py-2 rounded-xl bg-white border border-neutral-300 font-serif-ed text-sm focus:outline-none focus:border-blue-600 resize-none"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#f26d68] hover:bg-rose-500 text-white font-display text-lg tracking-wider uppercase shadow-md active:scale-95 transition-all">
+          🔖 CAP KE PASPOR SEKARANG
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================
+       11. MODAL: POLAROID LIGHTBOX VIEWER
+       ========================================= -->
+  <div id="lightboxModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="closeLightbox()">
+    <div class="bg-white text-[#171615] rounded-md p-3.5 pb-5 max-w-md w-full shadow-2xl relative" onclick="event.stopPropagation()">
+      <button onclick="closeLightbox()" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-neutral-900 text-white border border-white/30 font-bold text-xs shadow-lg">✕</button>
+      <div class="aspect-[4/3] bg-neutral-100 rounded-sm overflow-hidden mb-3 relative">
+        <img id="lightboxImg" src="" alt="Polaroid" class="w-full h-full object-cover" />
+        <button id="lightboxPrevBtn" onclick="stepLightbox(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white font-bold text-sm flex items-center justify-center">‹</button>
+        <button id="lightboxNextBtn" onclick="stepLightbox(1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white font-bold text-sm flex items-center justify-center">›</button>
+      </div>
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h4 id="lightboxTitle" class="font-serif-ed text-2xl leading-tight text-neutral-900"></h4>
+          <div id="lightboxMeta" class="font-mono-hud text-[10px] text-blue-700 font-bold mt-0.5"></div>
+        </div>
+        <span id="lightboxCat" class="px-2 py-0.5 rounded-full bg-neutral-100 font-mono-hud text-[9px] font-bold text-neutral-700 shrink-0"></span>
+      </div>
+      <p id="lightboxNote" class="font-serif-ed text-base text-neutral-600 italic mt-2"></p>
+    </div>
+  </div>
+
+  <!-- =========================================
+       12. MODAL: VINTAGE CAMERA STUDIO (HALFTONE)
+       ========================================= -->
+  <div id="cameraModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4" onclick="closeCameraModal()">
+    <div class="bg-[#1b1a19] border border-neutral-700 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl text-white" onclick="event.stopPropagation()">
+      <div class="px-5 py-3.5 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <span class="font-mono-hud text-xs font-bold tracking-wider uppercase">STUDIO KAMERA HALFTONE</span>
+        </div>
+        <button onclick="closeCameraModal()" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="bg-[#f5f2ea] rounded-xl p-4 flex justify-center">
+          <canvas id="cameraPreviewCanvas" width="150" height="190" class="rounded border border-blue-600/40"></canvas>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="selectBuiltInPortrait('couple')" class="py-1.5 rounded-lg bg-white/10 hover:bg-blue-600 font-mono-hud text-[10px] font-bold">💑 Potret 1</button>
+          <button onclick="selectBuiltInPortrait('coffee')" class="py-1.5 rounded-lg bg-white/10 hover:bg-blue-600 font-mono-hud text-[10px] font-bold">☕ Potret 2</button>
+          <label class="py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-neutral-950 font-mono-hud text-[10px] font-bold text-center cursor-pointer">
+            📁 Upload
+            <input type="file" accept="image/*" onchange="handlePortraitUpload(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <div class="flex justify-between font-mono-hud text-[10px] text-neutral-400 mb-1">
+              <span>KERAPATAN TITIK HALFTONE</span>
+              <span id="dotSizeVal">5px</span>
+            </div>
+            <input id="dotSizeSlider" type="range" min="3" max="8" value="5" oninput="updateHalftoneSliders()" class="w-full accent-sky-400" />
+          </div>
+          <div>
+            <div class="flex justify-between font-mono-hud text-[10px] text-neutral-400 mb-1">
+              <span>KONTRAS TINTA BIRU</span>
+              <span id="contrastVal">1.15</span>
+            </div>
+            <input id="contrastSlider" type="range" min="0.8" max="1.6" step="0.05" value="1.15" oninput="updateHalftoneSliders()" class="w-full accent-sky-400" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       13. MODAL: SUPABASE POSTGRESQL CARTRIDGE
+       ========================================= -->
+  <div id="supabaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4" onclick="closeSupabaseModal()">
+    <div class="bg-[#111815] border border-emerald-500/40 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl text-white" onclick="event.stopPropagation()">
+      <div class="px-5 py-3.5 bg-emerald-950/70 border-b border-emerald-500/25 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-3 h-3 rounded-sm bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+          <div>
+            <div class="font-mono-hud text-xs font-bold tracking-wider text-emerald-300 uppercase">CARTRIDGE SUPABASE POSTGRESQL</div>
+            <div class="text-[11px] text-neutral-400">Multi-Photo Cloud Sync &amp; Skema SQL</div>
+          </div>
+        </div>
+        <button onclick="closeSupabaseModal()" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 p-2 gap-2 bg-black/30 border-b border-white/10">
+        <button id="sbTabConnect" onclick="switchSbTab('connect')" class="py-1.5 rounded-lg bg-emerald-500 text-neutral-950 font-mono-hud text-[10.5px] font-bold uppercase">1. Koneksi Supabase</button>
+        <button id="sbTabSql" onclick="switchSbTab('sql')" class="py-1.5 rounded-lg bg-white/5 text-neutral-300 hover:bg-white/10 font-mono-hud text-[10.5px] font-bold uppercase">2. Skema SQL</button>
+      </div>
+
+      <div id="sbPanelConnect" class="p-5 space-y-3.5">
+        <p class="text-xs text-neutral-300 leading-relaxed">
+          Hubungkan ke proyek <strong>Supabase PostgreSQL</strong> via REST API (<span class="font-mono-hud text-emerald-300">/rest/v1/</span>). Jika belum diisi, semua data &amp; foto otomatis tersimpan di <span class="font-mono-hud text-amber-300">localStorage</span>.
+        </p>
+        <div>
+          <label class="block font-mono-hud text-[10px] text-neutral-400 uppercase mb-1">Supabase Project URL</label>
+          <input id="sbUrlInput" type="url" placeholder="https://xxxxxxxx.supabase.co" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 font-mono-hud text-xs text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="block font-mono-hud text-[10px] text-neutral-400 uppercase mb-1">Supabase Anon Public Key</label>
+          <input id="sbKeyInput" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 font-mono-hud text-xs text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="syncSupabase('pull')" class="py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-mono-hud text-[10.5px] font-bold uppercase">⬇ Tarik dari Cloud</button>
+          <button onclick="syncSupabase('push')" class="py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-mono-hud text-[10.5px] font-bold uppercase">⬆ Simpan ke Cloud</button>
+        </div>
+        <button onclick="disconnectSupabase()" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-neutral-300 font-mono-hud text-[10px] uppercase">Putuskan Koneksi (Mode Lokal)</button>
+      </div>
+
+      <div id="sbPanelSql" class="hidden p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-neutral-300">Jalankan di <strong>Supabase SQL Editor</strong>:</span>
+          <button onclick="copySqlSchema()" class="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/30 font-mono-hud text-[10px] font-bold uppercase">📋 Salin SQL</button>
+        </div>
+        <pre id="sqlSchemaCode" class="p-3.5 rounded-xl bg-black/60 border border-white/10 font-mono-hud text-[10px] text-emerald-200 max-h-64 overflow-y-auto thin-scroll leading-relaxed select-text">-- 1. Tabel Profil Paspor
+CREATE TABLE IF NOT EXISTS passports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug TEXT UNIQUE NOT NULL,
+  partner_one TEXT NOT NULL DEFAULT 'Soleh',
+  partner_two TEXT NOT NULL DEFAULT 'Alya',
+  anniversary TEXT DEFAULT '18 SEP 2024',
+  portrait_url TEXT,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 2. Tabel Catatan / Refleksi Per Tahun & Bulan
+CREATE TABLE IF NOT EXISTS passport_years (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  passport_id UUID REFERENCES passports(id) ON DELETE CASCADE,
+  year INT NOT NULL,
+  monthly_notes JSONB DEFAULT '{}'::jsonb,
+  UNIQUE(passport_id, year)
+);
+
+-- 3. Tabel Momen Kenangan (mendukung photo_urls array)
+CREATE TABLE IF NOT EXISTS moments (
+  id TEXT PRIMARY KEY,
+  passport_id UUID REFERENCES passports(id) ON DELETE CASCADE,
+  year INT NOT NULL,
+  title TEXT NOT NULL,
+  moment_date DATE NOT NULL,
+  category TEXT NOT NULL,
+  location TEXT,
+  note TEXT,
+  photo_urls TEXT[] DEFAULT '{}',
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 4. Tabel Relasi Multi-Foto Per Momen
+CREATE TABLE IF NOT EXISTS moment_photos (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  moment_id TEXT REFERENCES moments(id) ON DELETE CASCADE,
+  photo_url TEXT NOT NULL,
+  caption TEXT,
+  sort_order INT DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_moments_year ON moments(passport_id, year);
+CREATE INDEX IF NOT EXISTS idx_photos_moment ON moment_photos(moment_id);
+
+-- 5. Row Level Security (Demo Publik)
+ALTER TABLE passports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE passport_years ENABLE ROW LEVEL SECURITY;
+ALTER TABLE moments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE moment_photos ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public passports" ON passports FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public years" ON passport_years FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public moments" ON moments FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public photos" ON moment_photos FOR ALL USING (true) WITH CHECK (true);
+
+-- 6. Storage Bucket untuk Foto Polaroid & Potret
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('passport-photos', 'passport-photos', true)
+ON CONFLICT (id) DO NOTHING;</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular JavaScript -->
+  <script src="js/config.js?v=12"></script>
+  <script src="js/state.js?v=12"></script>
+  <script src="js/renderer.js?v=12"></script>
+  <script src="js/modals.js?v=12"></script>
+  <script src="js/supabase.js?v=12"></script>
+  <script src="js/main.js?v=12"></script>
+</body>
+</html>
