@@ -118,7 +118,7 @@ async function syncSupabase(direction) {
       if (!pRes.ok) throw new Error('Gagal terhubung ke Supabase.');
       const passports = await pRes.json();
       if (!passports.length) {
-        showToast('ℹ️', 'Belum ada data di cloud. Klik \"Simpan ke Cloud\" dulu.');
+        showToast('ℹ️', 'Belum ada data di cloud. Klik "Simpan ke Cloud" dulu.');
         return;
       }
       const passport = passports[0];
