@@ -1495,7 +1495,7 @@ body.pen-active-on .editable-field {
 .album-empty {
   border: 1.5px dashed rgba(120, 113, 108, 0.35);
   border-radius: clamp(10px, 1.6cqw, 16px);
-  margin-top: clamp(10px, 1.6cqw, 24px);
+  margin-top: clamp(6px, 1.1cqw, 12px);
 }
 
 .album-empty-icon {
@@ -1777,3 +1777,4 @@ body.pen-active-on .editable-field {
   .view-mode-pill { max-width: 94vw; }
   #viewModeTitle { overflow: hidden; text-overflow: ellipsis; }
 }
+
