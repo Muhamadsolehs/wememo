@@ -496,6 +496,7 @@ function updateSpreadNav() {
 }
 
 function setSpreadPage(nextIndex, animate = true) {
+  const prevIndex = spreadIndex;
   const clamped = clamp(nextIndex, 0, Math.max(0, currentSpreads.length - 1));
   spreadIndex = clamped;
   const data = currentSpreads[clamped];
@@ -522,9 +523,43 @@ function setSpreadPage(nextIndex, animate = true) {
     apply();
     return;
   }
+
+  const forward = clamped >= prevIndex;
   gsap.killTweensOf(pageLeft);
+  gsap.killTweensOf(demoPanel);
   apply();
-  gsap.fromTo(pageLeft, { opacity: 0.72, y: 4 }, { opacity: 1, y: 0, duration: 0.24, ease: 'power2.out' });
+  gsap.fromTo(
+    pageLeft,
+    {
+      transformPerspective: 1400,
+      transformOrigin: 'right center',
+      rotateY: forward ? -34 : 26,
+      opacity: 0.45,
+    },
+    {
+      rotateY: 0,
+      opacity: 1,
+      duration: 0.48,
+      ease: 'power3.out',
+      clearProps: 'transform,transformOrigin,transformPerspective',
+    },
+  );
+  gsap.fromTo(
+    demoPanel,
+    {
+      transformPerspective: 1400,
+      transformOrigin: 'left center',
+      rotateY: forward ? 14 : -18,
+      opacity: 0.78,
+    },
+    {
+      rotateY: 0,
+      opacity: 1,
+      duration: 0.48,
+      ease: 'power3.out',
+      clearProps: 'transform,transformOrigin,transformPerspective',
+    },
+  );
 }
 
 function fillDetail(index) {
