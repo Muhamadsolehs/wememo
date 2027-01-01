@@ -496,12 +496,10 @@ function setSpreadPage(nextIndex, animate = true) {
     detailMade.textContent = data.made;
     detailBuilt.textContent = data.built;
     pageHow.innerHTML = data.how.map((line) => `<p>${line}</p>`).join('');
-    if (detailIndex === 0) {
-      const photoKey = `p${(clamped % 9) + 1}`;
-      const src = IMAGES[photoKey];
-      if (src) {
-        pageThumb.innerHTML = `<img src="${src}" alt="${data.title} — ${data.subtitle}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:2px" />`;
-      }
+    const photoKey = `p${((detailIndex + clamped) % 9) + 1}`;
+    const src = IMAGES[photoKey];
+    if (src) {
+      pageThumb.innerHTML = `<img src="${src}" alt="${data.title} — ${data.subtitle}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:2px" />`;
     }
     updateSpreadNav();
   };
@@ -541,19 +539,15 @@ function fillDetail(index) {
   demoFallback.hidden = true;
   demoFallback.innerHTML = '';
   demoPanel.classList.remove('demo-failed');
-  demoPanel.dataset.demo = exp.id;
-  demoPanel.style.backgroundColor = exp.demoBg;
+  demoPanel.dataset.demo = 'drag';
+  demoPanel.style.backgroundColor = '#141210';
   demoPanel.innerHTML = '<div class="demo-root" id="demo-root"></div>';
   const demoRoot = demoPanel.querySelector('#demo-root');
   try {
-    if (index >= EXPERIMENTS.length) {
-      destroyDemo = mountExtraDemo(demoRoot, exp);
-    } else {
-      const mount = DEMO_MOUNTS[exp.id];
-      if (!mount) throw new Error(`No demo for ${exp.id}`);
-      const cleanup = mount(demoRoot, exp, { images: imageCache, imageUrls: IMAGES, gsap });
-      destroyDemo = typeof cleanup === 'function' ? cleanup : () => {};
-    }
+    const mount = DEMO_MOUNTS.drag;
+    if (!mount) throw new Error('No drag demo');
+    const cleanup = mount(demoRoot, exp, { images: imageCache, imageUrls: IMAGES, gsap });
+    destroyDemo = typeof cleanup === 'function' ? cleanup : () => {};
   } catch (err) {
     console.error(`Demo "${exp.id}" failed to start:`, err);
     demoRoot.innerHTML = '';
