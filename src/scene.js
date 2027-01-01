@@ -1753,6 +1753,62 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     if (hovered !== -1) clearHover();
   });
 
+  function setTargetZoom(next) {
+    targetZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next));
+  }
+
+  function handleWheel(e) {
+    if (!enabled || deskState !== 'off' || activeIndex !== -1) return;
+    e.preventDefault();
+    const step = e.deltaY * (e.ctrlKey ? 0.008 : 0.0012);
+    setTargetZoom(targetZoom + step);
+  }
+  canvas.addEventListener('wheel', handleWheel, { passive: false });
+
+  function handleTouchPointerDown(e) {
+    if (e.pointerType !== 'touch') return;
+    activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activeTouches.size === 2) {
+      const [a, b] = [...activeTouches.values()];
+      lastPinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  }
+  function handleTouchPointerMove(e) {
+    if (e.pointerType !== 'touch' || !activeTouches.has(e.pointerId)) return;
+    activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activeTouches.size === 2 && enabled && deskState === 'off' && activeIndex === -1) {
+      const [a, b] = [...activeTouches.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (lastPinchDist > 0) {
+        setTargetZoom(targetZoom * (lastPinchDist / Math.max(1, dist)));
+      }
+      lastPinchDist = dist;
+    }
+  }
+  function handleTouchPointerUp(e) {
+    activeTouches.delete(e.pointerId);
+    if (activeTouches.size < 2) lastPinchDist = 0;
+  }
+  canvas.addEventListener('pointerdown', handleTouchPointerDown);
+  canvas.addEventListener('pointermove', handleTouchPointerMove);
+  canvas.addEventListener('pointerup', handleTouchPointerUp);
+  canvas.addEventListener('pointercancel', handleTouchPointerUp);
+
+  function handleZoomKey(e) {
+    if (!enabled || deskState !== 'off' || activeIndex !== -1) return;
+    if (e.key === '+' || e.key === '=') {
+      e.preventDefault();
+      setTargetZoom(targetZoom - 0.12);
+    } else if (e.key === '-' || e.key === '_') {
+      e.preventDefault();
+      setTargetZoom(targetZoom + 0.12);
+    } else if (e.key === '0') {
+      e.preventDefault();
+      setTargetZoom(1);
+    }
+  }
+  window.addEventListener('keydown', handleZoomKey);
+
   function openBook(index, onOpen) {
     if (busy || activeIndex !== -1) return;
     const g = books[index];
@@ -1847,14 +1903,20 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   let deskState = 'off'; // off | opening | on | closing
   let deskMode = 'about'; // about | contact
   let deskTimeline = null;
+  let zoomFactor = 1;
+  let targetZoom = 1;
+  const ZOOM_MIN = 0.55;
+  const ZOOM_MAX = 1.35;
+  const activeTouches = new Map();
+  let lastPinchDist = 0;
 
-  function overviewPose() {
+  function overviewPose(zoom = zoomFactor) {
     const aspect = camera.aspect;
     const a = Math.max(aspect, 0.4);
     const t = Math.min(1, Math.max(0, (a - 0.46) / (1.78 - 0.46)));
     const viewWidth = 4.9 + (11.4 - 4.9) * t;
     const vfov = (OVERVIEW_FOV * Math.PI) / 180;
-    const dist = Math.max(11.2, viewWidth / (2 * Math.tan(vfov / 2) * a));
+    const dist = Math.max(11.2, viewWidth / (2 * Math.tan(vfov / 2) * a)) * zoom;
     const centerY = 0.86 - 0.41 * t; // tall screens look a little higher to show the lamp
     const centerX = 0.05 + 0.34 * t; // wide screens include the nook props on the right
     return {
@@ -2105,6 +2167,12 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
       bulbMat.color.setRGB(1, 0.93 + Math.sin(elapsed * 2.2) * 0.012, 0.8 + Math.sin(elapsed * 1.7) * 0.01);
     }
 
+    // smooth overview zoom easing
+    if (deskState === 'off' && Math.abs(targetZoom - zoomFactor) > 0.0005) {
+      zoomFactor += (targetZoom - zoomFactor) * Math.min(1, dt * 8);
+      setPose(overviewPose(zoomFactor));
+    }
+
     camera.lookAt(lookTarget);
     renderer.render(scene, camera);
   }
@@ -2127,6 +2195,8 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     },
     destroy() {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('keydown', handleZoomKey);
+      canvas.removeEventListener('wheel', handleWheel);
       renderer.setAnimationLoop(null);
       renderer.dispose();
     },
