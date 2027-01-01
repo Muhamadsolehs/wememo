@@ -1,0 +1,637 @@
+import '@fontsource-variable/manrope/index.css';
+import './style.css';
+import gsap from 'gsap';
+import { EXPERIMENTS } from './data.js';
+import { preloadImages, IMAGES } from './assets.js';
+import { createRoom } from './scene.js';
+import { DEMO_MOUNTS } from './demos/index.js';
+import { thumbHTML } from './thumbs.js';
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+const pad2 = (n) => String(n).padStart(2, '0');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const canvas = $('#room');
+const loader = $('#loader');
+const coversEl = $('#covers-view');
+const coversViewport = $('#covers-viewport');
+const coversRail = $('#covers-rail');
+const coversCount = $('#covers-count');
+const coversToggle = $('#covers-toggle');
+const coversPrev = $('#covers-prev');
+const coversNext = $('#covers-next');
+const menuToggle = $('#menu-toggle');
+const menuPanel = $('#menu-panel');
+const detailEl = $('#detail');
+const detailScroll = $('#detail-scroll');
+const detailClose = $('#detail-close');
+const spread = $('#spread');
+const pageLeft = $('#page-left');
+const pageNum = $('#page-num');
+const pageThumb = $('#page-thumb');
+const pageHow = $('#page-how-list');
+const detailTitle = $('#detail-title');
+const detailSub = $('#detail-sub');
+const detailBody = $('#detail-body');
+const detailMade = $('#detail-made');
+const detailBuilt = $('#detail-built');
+const demoPanel = $('#demo-panel');
+const demoFallback = $('#demo-fallback');
+const hoverLabel = $('#hover-label');
+
+let room = null;
+let imageCache = {};
+let mode = 'loading'; // loading | shelf | covers | opening | detail | closing | info | desk | desk-closing
+let detailIndex = -1;
+let destroyDemo = null;
+let currentInfo = null;
+let menuOpen = false;
+let menuCloseTimer = 0;
+let lastFocus = null;
+let hoverShownIndex = -2;
+let lastHoverPoint = { x: 0, y: 0 };
+let coverDrag = null;
+let coverDragMoved = false;
+let coverDragEndedAt = 0;
+
+/* ------------------------------------------------------------------ */
+/* Covers view                                                         */
+/* ------------------------------------------------------------------ */
+
+function buildCovers() {
+  coversRail.innerHTML = '';
+  EXPERIMENTS.forEach((exp, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cover-card';
+    btn.dataset.index = String(index);
+    btn.style.setProperty('--cover', exp.color);
+    btn.style.setProperty('--ink', exp.ink);
+    btn.setAttribute('aria-label', `Open book ${exp.num}: ${exp.title}, ${exp.subtitle}`);
+    btn.innerHTML = `
+      <span class="cover-surface">
+        <span class="cover-head">
+          <strong>${exp.title}</strong>
+          <em>${exp.subtitle}</em>
+          <i class="cover-rule"></i>
+        </span>
+        <span class="cover-foot">
+          <span class="cover-num">${exp.num}</span>
+          <span class="cover-brand">Interaction<br />Library</span>
+        </span>
+      </span>`;
+    btn.addEventListener('click', (e) => {
+      if (performance.now() - coverDragEndedAt < 160) {
+        e.preventDefault();
+        return;
+      }
+      openDetail(index);
+    });
+    coversRail.appendChild(btn);
+  });
+}
+
+function coverStep() {
+  const card = coversRail.querySelector('.cover-card');
+  if (!card) return 420;
+  const gap = parseFloat(getComputedStyle(coversRail).columnGap || getComputedStyle(coversRail).gap || '0') || 0;
+  return card.getBoundingClientRect().width + gap;
+}
+
+function updateCoversHud() {
+  const step = coverStep();
+  const first = clamp(Math.round(coversViewport.scrollLeft / step), 0, EXPERIMENTS.length - 1);
+  const pad = parseFloat(getComputedStyle(coversViewport).scrollPaddingLeft) || 0;
+  const visible = Math.max(1, Math.floor((coversViewport.clientWidth - 2 * pad) / step + 0.3));
+  const last = Math.min(EXPERIMENTS.length - 1, first + visible - 1);
+  coversCount.textContent = `${pad2(first + 1)} — ${pad2(last + 1)}`;
+  const max = coversViewport.scrollWidth - coversViewport.clientWidth;
+  coversPrev.disabled = coversViewport.scrollLeft <= 4;
+  coversNext.disabled = coversViewport.scrollLeft >= max - 4;
+}
+
+function scrollCoversBy(dir) {
+  const step = coverStep();
+  const max = coversViewport.scrollWidth - coversViewport.clientWidth;
+  const target = clamp(Math.round(coversViewport.scrollLeft / step + dir * 0.51) * step, 0, max);
+  const first = clamp(Math.round(coversViewport.scrollLeft / step) + dir, 0, EXPERIMENTS.length - 1);
+  coversViewport.scrollTo({ left: Math.min(first * step, max), top: 0, behavior: 'smooth' });
+}
+
+function openCovers() {
+  if (mode !== 'shelf') return;
+  closeMenu();
+  closeInfo();
+  mode = 'covers';
+  room?.setEnabled(false);
+  lastFocus = document.activeElement;
+  coversEl.classList.add('is-open');
+  coversEl.setAttribute('aria-hidden', 'false');
+  coversToggle.setAttribute('aria-pressed', 'true');
+  coversToggle.setAttribute('aria-label', 'Back to the bookcase');
+  requestAnimationFrame(() => {
+    coversViewport.scrollLeft = 0;
+    updateCoversHud();
+  });
+  const first = coversRail.querySelector('.cover-card');
+  if (first) setTimeout(() => first.focus({ preventScroll: true }), 120);
+}
+
+function closeCovers() {
+  if (mode !== 'covers') return;
+  coversEl.classList.remove('is-open');
+  coversEl.setAttribute('aria-hidden', 'true');
+  coversToggle.setAttribute('aria-pressed', 'false');
+  coversToggle.setAttribute('aria-label', 'Show the book covers');
+  document.body.classList.remove('covers-open');
+  mode = 'shelf';
+  if (!currentInfo) room?.setEnabled(true);
+}
+
+/* ------------------------------------------------------------------ */
+/* Menu + info overlays                                                */
+/* ------------------------------------------------------------------ */
+
+function openMenu() {
+  if (menuOpen) return;
+  clearTimeout(menuCloseTimer);
+  menuOpen = true;
+  menuPanel.hidden = false;
+  menuToggle.setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(() => menuPanel.classList.add('is-open'));
+}
+
+function closeMenu() {
+  if (!menuOpen) return;
+  menuOpen = false;
+  menuPanel.classList.remove('is-open');
+  menuToggle.setAttribute('aria-expanded', 'false');
+  menuCloseTimer = setTimeout(() => {
+    if (!menuOpen) menuPanel.hidden = true;
+  }, 220);
+}
+
+function hideCovers() {
+  coversEl.classList.remove('is-open');
+  coversEl.setAttribute('aria-hidden', 'true');
+  coversToggle.setAttribute('aria-pressed', 'false');
+  coversToggle.setAttribute('aria-label', 'Show the book covers');
+  document.body.classList.remove('covers-open');
+}
+
+function openInfo(id) {
+  if (id === 'about' && room) {
+    openAbout();
+    return;
+  }
+  if (mode === 'desk') {
+    closeAbout(() => openInfo(id));
+    return;
+  }
+  if (mode === 'desk-closing' || mode === 'detail' || mode === 'opening' || mode === 'closing' || mode === 'loading') return;
+  closeMenu();
+  if (mode === 'covers') closeCovers();
+  closeInfo();
+  const el = document.getElementById(id);
+  if (!el) return;
+  lastFocus = document.activeElement;
+  currentInfo = id;
+  mode = 'info';
+  room?.setEnabled(false);
+  el.classList.add('is-open');
+  el.setAttribute('aria-hidden', 'false');
+  const focusTarget = el.querySelector('.info-close');
+  if (focusTarget) setTimeout(() => focusTarget.focus({ preventScroll: true }), 100);
+}
+
+function closeInfo() {
+  if (!currentInfo) return;
+  const el = document.getElementById(currentInfo);
+  if (el) {
+    el.classList.remove('is-open');
+    el.setAttribute('aria-hidden', 'true');
+  }
+  currentInfo = null;
+  if (mode === 'info') {
+    mode = 'shelf';
+    room?.setEnabled(true);
+  }
+  if (lastFocus && typeof lastFocus.focus === 'function') {
+    try {
+      lastFocus.focus({ preventScroll: true });
+    } catch (_) {
+      /* noop */
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* About: the camera goes down to the note on the desk                 */
+/* ------------------------------------------------------------------ */
+
+function openAbout() {
+  if (!room) {
+    // No 3D room to show: keep the readable card as a fallback.
+    openInfo('about');
+    return;
+  }
+  if (mode === 'desk') {
+    closeAbout();
+    return;
+  }
+  if (mode === 'desk-closing' || mode === 'detail' || mode === 'opening' || mode === 'closing' || mode === 'loading') return;
+  closeMenu();
+  if (mode === 'covers') hideCovers();
+  if (currentInfo) closeInfo();
+  lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  currentInfo = null;
+  mode = 'desk';
+  document.body.classList.add('desk-open');
+  room.setEnabled(false);
+  if (hoverLabel) hoverLabel.classList.remove('is-visible');
+  room.openAbout();
+}
+
+function closeAbout(after) {
+  if (mode !== 'desk') return;
+  mode = 'desk-closing';
+  room.closeAbout(() => {
+    mode = 'shelf';
+    document.body.classList.remove('desk-open');
+    room?.setEnabled(true);
+    if (lastFocus && typeof lastFocus.focus === 'function') {
+      try {
+        lastFocus.focus({ preventScroll: true });
+      } catch (_) {
+        /* noop */
+      }
+    }
+    lastFocus = null;
+    if (after) after();
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Open book                                                           */
+/* ------------------------------------------------------------------ */
+
+function fillDetail(index) {
+  const exp = EXPERIMENTS[index];
+  pageNum.textContent = exp.num;
+  detailTitle.textContent = exp.title;
+  detailSub.textContent = exp.subtitle;
+  detailBody.textContent = exp.body;
+  detailMade.textContent = exp.made;
+  detailBuilt.textContent = exp.built;
+  pageHow.innerHTML = exp.how.map((line) => `<p>${line}</p>`).join('');
+  pageThumb.className = `page-thumb page-thumb--${exp.id}`;
+  pageThumb.innerHTML = thumbHTML(exp);
+
+  if (destroyDemo) {
+    const old = destroyDemo;
+    destroyDemo = null;
+    try {
+      old();
+    } catch (err) {
+      console.warn('Could not clean up previous demo', err);
+    }
+  }
+  demoFallback.hidden = true;
+  demoFallback.innerHTML = '';
+  demoPanel.classList.remove('demo-failed');
+  demoPanel.dataset.demo = exp.id;
+  demoPanel.style.backgroundColor = exp.demoBg;
+  demoPanel.innerHTML = '<div class="demo-root" id="demo-root"></div>';
+  const demoRoot = demoPanel.querySelector('#demo-root');
+  try {
+    const mount = DEMO_MOUNTS[exp.id];
+    if (!mount) throw new Error(`No demo for ${exp.id}`);
+    const cleanup = mount(demoRoot, exp, { images: imageCache, imageUrls: IMAGES, gsap });
+    destroyDemo = typeof cleanup === 'function' ? cleanup : () => {};
+  } catch (err) {
+    console.error(`Demo "${exp.id}" failed to start:`, err);
+    demoRoot.innerHTML = '';
+    demoFallback.hidden = false;
+    demoFallback.innerHTML = `<strong>${exp.title}</strong><span>This sample could not start in this browser.</span>`;
+    demoPanel.classList.add('demo-failed');
+  }
+}
+
+function revealDetail(index) {
+  fillDetail(index);
+  mode = 'detail';
+  detailEl.classList.add('is-open');
+  detailEl.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('detail-open');
+  gsap.killTweensOf(spread);
+  gsap.fromTo(
+    spread,
+    { opacity: 0, scale: 0.84, rotateY: -22, y: 28 },
+    { opacity: 1, scale: 1, rotateY: 0, y: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform' },
+  );
+  detailClose.focus({ preventScroll: true });
+}
+
+function openDetail(index) {
+  if (index < 0 || index >= EXPERIMENTS.length) return;
+  if (mode !== 'shelf' && mode !== 'covers') return;
+  if (menuOpen) closeMenu();
+  if (mode === 'covers') {
+    // lift the covers away and let the book come out of the case
+    coversEl.classList.remove('is-open');
+    coversEl.setAttribute('aria-hidden', 'true');
+    coversToggle.setAttribute('aria-pressed', 'false');
+    coversToggle.setAttribute('aria-label', 'Show the book covers');
+    room?.setEnabled(false);
+  }
+  lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  mode = 'opening';
+  detailIndex = index;
+  document.body.classList.add('has-opened');
+  room?.setEnabled(false);
+  if (hoverLabel) hoverLabel.classList.remove('is-visible');
+  if (!room) {
+    revealDetail(index);
+    return;
+  }
+  room.openBook(index, () => revealDetail(index));
+}
+
+function closeDetail() {
+  if (mode !== 'detail' && mode !== 'opening') return;
+  if (!detailEl.classList.contains('is-open')) {
+    // closed before the spread was revealed
+    mode = 'closing';
+    room?.closeBook(() => {
+      mode = 'shelf';
+      room?.setEnabled(true);
+    });
+    return;
+  }
+  mode = 'closing';
+  gsap.killTweensOf(spread);
+  gsap.to(spread, {
+    opacity: 0,
+    scale: 0.92,
+    rotateY: 10,
+    y: 16,
+    duration: 0.3,
+    ease: 'power2.in',
+    onComplete: () => {
+      detailEl.classList.remove('is-open');
+      detailEl.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('detail-open');
+      if (destroyDemo) {
+        const old = destroyDemo;
+        destroyDemo = null;
+        try {
+          old();
+        } catch (err) {
+          console.warn('Could not clean up demo', err);
+        }
+      }
+      gsap.set(spread, { clearProps: 'opacity,transform' });
+      detailIndex = -1;
+      room?.closeBook(() => {
+        mode = 'shelf';
+        room?.setEnabled(true);
+      });
+    },
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Hover label on the shelf                                            */
+/* ------------------------------------------------------------------ */
+
+function placeHoverLabel(x, y) {
+  const rect = hoverLabel.getBoundingClientRect();
+  let left = x + 20;
+  let top = y + 20;
+  if (left + rect.width > window.innerWidth - 12) left = x - rect.width - 16;
+  if (top + rect.height > window.innerHeight - 12) top = y - rect.height - 16;
+  hoverLabel.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+}
+
+function onHover(index, x, y) {
+  if (index < 0 || mode !== 'shelf') {
+    hoverLabel.classList.remove('is-visible');
+    return;
+  }
+  if (index !== hoverShownIndex) {
+    hoverShownIndex = index;
+    const exp = EXPERIMENTS[index];
+    hoverLabel.innerHTML = `<b>${exp.num}</b><span>${exp.title}</span><em>${exp.subtitle}</em>`;
+  }
+  lastHoverPoint = { x, y };
+  placeHoverLabel(x, y);
+  hoverLabel.classList.add('is-visible');
+}
+
+function onPointerMove(e) {
+  if (hoverLabel.classList.contains('is-visible')) {
+    lastHoverPoint = { x: e.clientX, y: e.clientY };
+    placeHoverLabel(e.clientX, e.clientY);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Events                                                              */
+/* ------------------------------------------------------------------ */
+
+$$('.top-link').forEach((btn) => {
+  btn.addEventListener('click', () => openInfo(btn.dataset.open));
+});
+
+coversToggle.addEventListener('click', () => {
+  if (mode === 'covers') closeCovers();
+  else if (mode === 'shelf') openCovers();
+  else if (mode === 'desk') closeAbout(() => openCovers());
+  else if (menuOpen) closeMenu();
+});
+
+menuToggle.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (menuOpen) closeMenu();
+  else openMenu();
+});
+
+$$('#menu-panel [data-open]').forEach((btn) => {
+  btn.addEventListener('click', () => openInfo(btn.dataset.open));
+});
+
+$$('#menu-panel [data-view]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const view = btn.dataset.view;
+    closeMenu();
+    if (view === 'covers') {
+      if (mode === 'covers') return;
+      if (mode === 'desk') closeAbout(() => openCovers());
+      else openCovers();
+    } else if (view === 'shelf') {
+      if (mode === 'covers') closeCovers();
+      else if (mode === 'info') closeInfo();
+      else if (mode === 'desk') closeAbout();
+    }
+  });
+});
+
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!menuOpen) return;
+    if (menuPanel.contains(e.target) || menuToggle.contains(e.target)) return;
+    closeMenu();
+  },
+  true,
+);
+
+$$('[data-close-info]').forEach((btn) => btn.addEventListener('click', closeInfo));
+$$('.info-overlay').forEach((overlay) => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeInfo();
+  });
+});
+
+detailClose.addEventListener('click', closeDetail);
+detailScroll.addEventListener('click', (e) => {
+  if (e.target === detailScroll || e.target === detailEl) closeDetail();
+});
+
+// With the About note on the desk, a click on the room puts it back.
+canvas.addEventListener('click', () => {
+  if (mode === 'desk') closeAbout();
+});
+
+coversPrev.addEventListener('click', () => scrollCoversBy(-1));
+coversNext.addEventListener('click', () => scrollCoversBy(1));
+let coverScrollRaf = 0;
+coversViewport.addEventListener('scroll', () => {
+  if (coverScrollRaf) return;
+  coverScrollRaf = requestAnimationFrame(() => {
+    coverScrollRaf = 0;
+    updateCoversHud();
+  });
+});
+window.addEventListener('resize', () => {
+  if (mode === 'covers') updateCoversHud();
+});
+
+coversViewport.addEventListener('wheel', (e) => {
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  coversViewport.scrollLeft += e.deltaY;
+}, { passive: false });
+
+coversViewport.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' || e.button !== 0) return;
+  if (e.target.closest('.rail-btn')) return;
+  coverDrag = { id: e.pointerId, x: e.clientX, left: coversViewport.scrollLeft };
+  coverDragMoved = false;
+  coversViewport.classList.add('is-dragging');
+});
+window.addEventListener('pointermove', (e) => {
+  if (!coverDrag || e.pointerId !== coverDrag.id) return;
+  const dx = e.clientX - coverDrag.x;
+  if (Math.abs(dx) > 5) coverDragMoved = true;
+  coversViewport.scrollLeft = coverDrag.left - dx;
+});
+window.addEventListener('pointerup', (e) => {
+  if (!coverDrag || (e.pointerId !== undefined && e.pointerId !== coverDrag.id)) return;
+  coverDrag = null;
+  coversViewport.classList.remove('is-dragging');
+  if (coverDragMoved) coverDragEndedAt = performance.now();
+});
+window.addEventListener('pointercancel', () => {
+  coverDrag = null;
+  coversViewport.classList.remove('is-dragging');
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (mode === 'detail' || mode === 'opening') {
+      e.preventDefault();
+      closeDetail();
+    } else if (mode === 'desk') {
+      e.preventDefault();
+      closeAbout();
+    } else if (currentInfo) {
+      e.preventDefault();
+      closeInfo();
+    } else if (mode === 'covers') {
+      e.preventDefault();
+      closeCovers();
+    } else if (menuOpen) {
+      closeMenu();
+    }
+    return;
+  }
+  if (mode === 'covers') {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      scrollCoversBy(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      scrollCoversBy(-1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      coversViewport.scrollTo({ left: 0, behavior: 'smooth' });
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      coversViewport.scrollTo({ left: coversViewport.scrollWidth, behavior: 'smooth' });
+    }
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Boot                                                                */
+/* ------------------------------------------------------------------ */
+
+async function boot() {
+  buildCovers();
+
+  // wait for photographs + the variable font so canvas text and spines are sharp
+  try {
+    const [, imgs] = await Promise.all([
+      Promise.all([
+        document.fonts.load('800 64px "Manrope Variable"'),
+        document.fonts.load('700 40px "Manrope Variable"'),
+        document.fonts.load('600 16px "Manrope Variable"'),
+        document.fonts.load('500 16px "Manrope Variable"'),
+      ]),
+      preloadImages(),
+    ]);
+    imageCache = imgs;
+  } catch (err) {
+    console.warn('Asset preload issue', err);
+    imageCache = Object.fromEntries(
+      Object.entries(IMAGES).map(([k, src]) => {
+        const img = new Image();
+        img.src = src;
+        return [k, img];
+      }),
+    );
+  }
+
+  try {
+    room = createRoom(canvas, { onSelect: openDetail, onHover, onPointerMove });
+  } catch (err) {
+    console.error('The 3D room could not start:', err);
+    canvas.style.display = 'none';
+    room = null;
+  }
+
+  // let the first frame paint, then sweep the curtain away
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  mode = 'shelf';
+  document.body.classList.add('is-ready');
+  room?.enter();
+  room?.setEnabled(true);
+  loader.classList.add('is-done');
+  window.setTimeout(() => {
+    loader.remove();
+  }, 900);
+}
+
+boot();
