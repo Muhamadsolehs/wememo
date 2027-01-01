@@ -531,33 +531,35 @@ function setSpreadPage(nextIndex, animate = true) {
   gsap.fromTo(
     pageLeft,
     {
-      transformPerspective: 1400,
+      transformPerspective: 1800,
       transformOrigin: 'right center',
-      rotateY: forward ? -34 : 26,
-      opacity: 0.45,
+      rotateY: forward ? -18 : 15,
+      opacity: 0.72,
+      force3D: true,
     },
     {
       rotateY: 0,
       opacity: 1,
-      duration: 0.48,
-      ease: 'power3.out',
-      clearProps: 'transform,transformOrigin,transformPerspective',
+      duration: 0.56,
+      ease: 'power2.out',
+      force3D: true,
     },
   );
   gsap.fromTo(
     demoPanel,
     {
-      transformPerspective: 1400,
+      transformPerspective: 1800,
       transformOrigin: 'left center',
-      rotateY: forward ? 14 : -18,
-      opacity: 0.78,
+      rotateY: forward ? 10 : -12,
+      opacity: 0.88,
+      force3D: true,
     },
     {
       rotateY: 0,
       opacity: 1,
-      duration: 0.48,
-      ease: 'power3.out',
-      clearProps: 'transform,transformOrigin,transformPerspective',
+      duration: 0.56,
+      ease: 'power2.out',
+      force3D: true,
     },
   );
 }
