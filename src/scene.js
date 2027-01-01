@@ -266,43 +266,125 @@ function shade(hex, percent) {
   return `#${(0x1000000 + (R << 16) + (G << 8) + B).toString(16).slice(1)}`;
 }
 
-function makeWindowTexture() {
+function getJavaHour() {
+  try {
+    const h = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Jakarta',
+      hour: 'numeric',
+      hour12: false,
+    }).format(new Date());
+    return Number(h) % 24;
+  } catch {
+    return new Date().getHours();
+  }
+}
+
+function getJavaTimeMode(hour = getJavaHour()) {
+  if (hour >= 5 && hour < 11) return 'pagi';
+  if (hour >= 11 && hour < 15) return 'siang';
+  if (hour >= 15 && hour < 18) return 'sore';
+  return 'malam';
+}
+
+const TIME_MODES = {
+  pagi: {
+    bg: '#1c1814',
+    fog: '#231c16',
+    windowColor: 0x9ec8f0,
+    windowIntensity: 18,
+    hemiSky: 0x9ec5eb,
+    hemiGround: 0x3b2a1e,
+    hemiIntensity: 0.72,
+    ambientIntensity: 0.22,
+    skyStops: ['#3d74b8', '#7eb4e2', '#cfe5f5', '#f5e4c8'],
+    showStars: false,
+    sunColor: '#fff4d2',
+    sunY: 440,
+  },
+  siang: {
+    bg: '#1f1b17',
+    fog: '#28211b',
+    windowColor: 0xd4eaff,
+    windowIntensity: 24,
+    hemiSky: 0xcbe3fa,
+    hemiGround: 0x453224,
+    hemiIntensity: 0.92,
+    ambientIntensity: 0.3,
+    skyStops: ['#2c6cb8', '#5fa2e3', '#9fd0f5', '#dceeff'],
+    showStars: false,
+    sunColor: '#ffffff',
+    sunY: 220,
+  },
+  sore: {
+    bg: '#1c1410',
+    fog: '#241812',
+    windowColor: 0xff9b54,
+    windowIntensity: 17,
+    hemiSky: 0xd6855c,
+    hemiGround: 0x2d1b13,
+    hemiIntensity: 0.58,
+    ambientIntensity: 0.16,
+    skyStops: ['#271c3d', '#7b3e57', '#d97848', '#f5b873'],
+    showStars: false,
+    sunColor: '#ffd18a',
+    sunY: 860,
+  },
+  malam: {
+    bg: '#140f0c',
+    fog: '#1a120e',
+    windowColor: 0x6280bd,
+    windowIntensity: 12,
+    hemiSky: 0x6d7ca8,
+    hemiGround: 0x22140d,
+    hemiIntensity: 0.4,
+    ambientIntensity: 0.1,
+    skyStops: ['#050913', '#0a1429', '#111f3c', '#0b1220'],
+    showStars: true,
+    sunColor: '#ffffff',
+    sunY: 252,
+  },
+};
+
+function makeWindowTexture(mode = 'malam') {
+  const cfg = TIME_MODES[mode] || TIME_MODES.malam;
   const [c, ctx] = makeCanvas(700, 1400);
   const g = ctx.createLinearGradient(0, 0, 0, 1400);
-  g.addColorStop(0, '#050913');
-  g.addColorStop(0.4, '#0a1429');
-  g.addColorStop(0.72, '#111f3c');
-  g.addColorStop(1, '#0b1220');
+  g.addColorStop(0, cfg.skyStops[0]);
+  g.addColorStop(0.4, cfg.skyStops[1]);
+  g.addColorStop(0.72, cfg.skyStops[2]);
+  g.addColorStop(1, cfg.skyStops[3]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 700, 1400);
 
   const r = rng(42);
-  for (let i = 0; i < 200; i++) {
-    const x = r() * 700;
-    const y = r() * 1000;
-    const size = r() > 0.9 ? 2.2 : 1.1 + r();
-    ctx.fillStyle = `rgba(220, 232, 255, ${0.25 + r() * 0.65})`;
-    ctx.beginPath();
-    ctx.arc(x, y, size, 0, Math.PI * 2);
-    ctx.fill();
+  if (cfg.showStars) {
+    for (let i = 0; i < 200; i++) {
+      const x = r() * 700;
+      const y = r() * 1000;
+      const size = r() > 0.9 ? 2.2 : 1.1 + r();
+      ctx.fillStyle = `rgba(220, 232, 255, ${0.25 + r() * 0.65})`;
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
-  // moon with halo
+  // sun / moon with halo
   const mx = 432;
-  const my = 252;
-  const halo = ctx.createRadialGradient(mx, my, 20, mx, my, 190);
-  halo.addColorStop(0, 'rgba(210, 226, 255, 0.46)');
-  halo.addColorStop(0.3, 'rgba(150, 180, 240, 0.16)');
+  const my = cfg.sunY;
+  const halo = ctx.createRadialGradient(mx, my, 20, mx, my, 210);
+  halo.addColorStop(0, cfg.showStars ? 'rgba(210, 226, 255, 0.46)' : 'rgba(255, 232, 185, 0.55)');
+  halo.addColorStop(0.35, cfg.showStars ? 'rgba(150, 180, 240, 0.16)' : 'rgba(255, 200, 130, 0.22)');
   halo.addColorStop(1, 'rgba(80, 110, 190, 0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(mx - 200, my - 200, 400, 400);
-  const moon = ctx.createRadialGradient(mx - 12, my - 14, 2, mx, my, 28);
-  moon.addColorStop(0, '#ffffff');
-  moon.addColorStop(0.7, '#eaf0ff');
-  moon.addColorStop(1, '#c2d1f0');
-  ctx.fillStyle = moon;
+  ctx.fillRect(mx - 220, my - 220, 440, 440);
+  const orb = ctx.createRadialGradient(mx - 12, my - 14, 2, mx, my, 30);
+  orb.addColorStop(0, '#ffffff');
+  orb.addColorStop(0.7, cfg.sunColor);
+  orb.addColorStop(1, cfg.showStars ? '#c2d1f0' : cfg.sunColor);
+  ctx.fillStyle = orb;
   ctx.beginPath();
-  ctx.arc(mx, my, 26, 0, Math.PI * 2);
+  ctx.arc(mx, my, 28, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = 'rgba(160, 180, 220, 0.35)';
   ctx.beginPath();
@@ -928,9 +1010,12 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+  const currentTimeMode = getJavaTimeMode();
+  const timeCfg = TIME_MODES[currentTimeMode];
+
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#140f0c');
-  scene.fog = new THREE.FogExp2('#1a120e', 0.012);
+  scene.background = new THREE.Color(timeCfg.bg);
+  scene.fog = new THREE.FogExp2(timeCfg.fog, 0.012);
 
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
   const clock = new THREE.Clock();
@@ -950,7 +1035,7 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
 
   const windowW = 2.5;
   const windowH = 5.75;
-  const glassMat = new THREE.MeshBasicMaterial({ map: makeWindowTexture() });
+  const glassMat = new THREE.MeshBasicMaterial({ map: makeWindowTexture(currentTimeMode) });
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(windowW, windowH), glassMat);
   glass.position.z = -0.34;
   windowGroup.add(glass);
@@ -983,8 +1068,8 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   addFrameBox(0.12, windowH + 1.3, 0.13, -windowW / 2 - 0.36, 0.15, -0.3, new THREE.MeshStandardMaterial({ color: '#292725', roughness: 0.6 }));
   addFrameBox(0.12, windowH + 1.3, 0.13, windowW / 2 + 0.36, 0.15, -0.3, new THREE.MeshStandardMaterial({ color: '#292725', roughness: 0.6 }));
 
-  // cool moon wash spilling into the room
-  const moonLight = new THREE.PointLight(0x6280bd, 12, 8, 2);
+  // window light wash spilling into the room (adjusts to Java time of day)
+  const moonLight = new THREE.PointLight(timeCfg.windowColor, timeCfg.windowIntensity, 8, 2);
   moonLight.position.set(-4.1, 1.2, 1.6);
   world.add(moonLight);
 
@@ -1042,9 +1127,9 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   addWood(0.02, 0.055, 1.02, SHELF_L + 0.01, UPPER_FLOOR + 0.01, 0.23, woodLightMat);
 
   /* ---------------- lights ---------------- */
-  const hemi = new THREE.HemisphereLight(0x6d7ca8, 0x22140d, 0.4);
+  const hemi = new THREE.HemisphereLight(timeCfg.hemiSky, timeCfg.hemiGround, timeCfg.hemiIntensity);
   scene.add(hemi);
-  const ambient = new THREE.AmbientLight(0xffdfc2, 0.1);
+  const ambient = new THREE.AmbientLight(0xffdfc2, timeCfg.ambientIntensity);
   scene.add(ambient);
 
   const spot = new THREE.SpotLight(0xffc489, SPOT_INTENSITY, 18, 0.92, 0.96, 1.55);
