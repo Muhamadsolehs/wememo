@@ -496,6 +496,13 @@ function setSpreadPage(nextIndex, animate = true) {
     detailMade.textContent = data.made;
     detailBuilt.textContent = data.built;
     pageHow.innerHTML = data.how.map((line) => `<p>${line}</p>`).join('');
+    if (detailIndex === 0) {
+      const photoKey = `p${(clamped % 9) + 1}`;
+      const src = IMAGES[photoKey];
+      if (src) {
+        pageThumb.innerHTML = `<img src="${src}" alt="${data.title} — ${data.subtitle}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:2px" />`;
+      }
+    }
     updateSpreadNav();
   };
 
