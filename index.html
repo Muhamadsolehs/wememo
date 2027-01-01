@@ -123,8 +123,21 @@
               <div class="demo-panel" id="demo-panel"></div>
               <div class="demo-fallback" id="demo-fallback" hidden></div>
             </div>
+            <div class="extra-spread" id="extra-spread" hidden aria-live="polite">
+              <div class="page page-left extra-page" id="extra-left"></div>
+              <div class="page page-right extra-page extra-page-right" id="extra-right"></div>
+            </div>
           </article>
         </div>
+        <nav class="spread-nav" id="spread-nav" aria-label="Book pages">
+          <button class="spread-btn" type="button" id="spread-prev" aria-label="Previous pages">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 18l-6-6 6-6" /></svg>
+          </button>
+          <span class="spread-indicator" id="spread-indicator">01–02 / 10</span>
+          <button class="spread-btn" type="button" id="spread-next" aria-label="Next pages">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        </nav>
       </section>
 
       <!-- About / Contact -->

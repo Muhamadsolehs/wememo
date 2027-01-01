@@ -41,12 +41,20 @@ const detailMade = $('#detail-made');
 const detailBuilt = $('#detail-built');
 const demoPanel = $('#demo-panel');
 const demoFallback = $('#demo-fallback');
+const extraSpread = $('#extra-spread');
+const extraLeft = $('#extra-left');
+const extraRight = $('#extra-right');
+const spreadPrev = $('#spread-prev');
+const spreadNext = $('#spread-next');
+const spreadIndicator = $('#spread-indicator');
 const hoverLabel = $('#hover-label');
 
 let room = null;
 let imageCache = {};
 let mode = 'loading'; // loading | shelf | covers | opening | detail | closing | info | desk | desk-closing
 let detailIndex = -1;
+let spreadIndex = 0; // 0..4 (5 spreads = 10 pages)
+let currentSpreads = [];
 let destroyDemo = null;
 let currentInfo = null;
 let deskView = null; // null | 'about' | 'contact'
@@ -436,8 +444,127 @@ function mountExtraDemo(root, exp) {
   return () => root.removeEventListener('pointermove', onMove);
 }
 
+function buildBookSpreads(exp) {
+  const num = exp.num || '—';
+  const howItems = (exp.how || []).map((line, i) => `<li><span>0${i + 1}</span>${line}</li>`).join('');
+  return [
+    null, // Spread 0 (pages 01–02): original left notes + right live demo
+    {
+      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">03</span></header>
+        <div class="extra-body">
+          <p class="extra-kicker">Chapter I · The Idea</p>
+          <h3>${exp.subtitle}</h3>
+          <p>${exp.body}</p>
+          <p class="extra-note">${exp.made}</p>
+        </div>
+        <footer class="page-foot"><span>Interaction Library</span><span>Page 03</span></footer>`,
+      right: `<header class="page-head"><span class="page-brand">Notes</span><span class="page-num">04</span></header>
+        <div class="extra-body">
+          <p class="extra-kicker">How It Responds</p>
+          <ul class="extra-list">${howItems}</ul>
+        </div>
+        <footer class="page-foot"><span>Book ${num}</span><span>Page 04</span></footer>`,
+    },
+    {
+      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">05</span></header>
+        <div class="extra-body">
+          <p class="extra-kicker">Chapter II · Feel & Rhythm</p>
+          <h3>Weight, timing, and pause.</h3>
+          <p>Good interactions rarely shout. They answer just quickly enough to feel alive, then settle back without lingering in your way.</p>
+          <p>Try alternating between slow, careful gestures and quick flicks on pages 01–02 to notice how the motion shifts.</p>
+        </div>
+        <footer class="page-foot"><span>Interaction Library</span><span>Page 05</span></footer>`,
+      right: `<header class="page-head"><span class="page-brand">Field Study</span><span class="page-num">06</span></header>
+        <div class="extra-body extra-center">
+          <span class="extra-monogram" style="color:${exp.color === '#3b342d' || exp.color === '#292623' || exp.color === '#2f3149' ? '#8d6f4e' : exp.color}">${num}</span>
+          <p class="extra-quote">“${exp.title} is most noticeable the moment it stops.”</p>
+        </div>
+        <footer class="page-foot"><span>${exp.subtitle}</span><span>Page 06</span></footer>`,
+    },
+    {
+      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">07</span></header>
+        <div class="extra-body">
+          <p class="extra-kicker">Chapter III · Build Notes</p>
+          <h3>${exp.built}</h3>
+          <p>Kept self-contained so it can live on a single shelf without external dependencies or state leaking between books.</p>
+          <p>Every study can be reopened, reset, and explored as many times as you like.</p>
+        </div>
+        <footer class="page-foot"><span>Interaction Library</span><span>Page 07</span></footer>`,
+      right: `<header class="page-head"><span class="page-brand">Context</span><span class="page-num">08</span></header>
+        <div class="extra-body">
+          <p class="extra-kicker">Where It Fits</p>
+          <ul class="extra-list">
+            <li><span>01</span>Small editorial moments where curiosity is rewarded.</li>
+            <li><span>02</span>Quiet transitions that preserve spatial continuity.</li>
+            <li><span>03</span>Tactile controls that invite a second look.</li>
+          </ul>
+        </div>
+        <footer class="page-foot"><span>Book ${num}</span><span>Page 08</span></footer>`,
+    },
+    {
+      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">09</span></header>
+        <div class="extra-body">
+          <p class="extra-kicker">Chapter IV · Variations</p>
+          <h3>Things to try next.</h3>
+          <ul class="extra-list">
+            <li><span>01</span>Pair it with softer damping for a calmer tempo.</li>
+            <li><span>02</span>Reduce travel distance on smaller touch screens.</li>
+            <li><span>03</span>Combine with light or sound cues for deeper feedback.</li>
+          </ul>
+        </div>
+        <footer class="page-foot"><span>Interaction Library</span><span>Page 09</span></footer>`,
+      right: `<header class="page-head"><span class="page-brand">Colophon</span><span class="page-num">10</span></header>
+        <div class="extra-body extra-center">
+          <p class="extra-kicker">End of Book ${num}</p>
+          <h3 style="margin-top:8px">${exp.title}</h3>
+          <p style="max-width:240px;margin-top:10px">${exp.made}</p>
+          <p class="extra-note" style="margin-top:22px">${exp.built}</p>
+        </div>
+        <footer class="page-foot"><span>Interaction Library</span><span>Page 10</span></footer>`,
+    },
+  ];
+}
+
+function updateSpreadNav() {
+  const p1 = pad2(spreadIndex * 2 + 1);
+  const p2 = pad2(spreadIndex * 2 + 2);
+  const total = pad2(currentSpreads.length * 2);
+  spreadIndicator.textContent = `${p1}–${p2} / ${total}`;
+  spreadPrev.disabled = spreadIndex <= 0;
+  spreadNext.disabled = spreadIndex >= currentSpreads.length - 1;
+}
+
+function setSpreadPage(nextIndex, animate = true) {
+  const clamped = clamp(nextIndex, 0, Math.max(0, currentSpreads.length - 1));
+  spreadIndex = clamped;
+  const data = currentSpreads[clamped];
+  const apply = () => {
+    if (!data) {
+      extraSpread.hidden = true;
+      extraLeft.innerHTML = '';
+      extraRight.innerHTML = '';
+    } else {
+      extraLeft.innerHTML = data.left;
+      extraRight.innerHTML = data.right;
+      extraSpread.hidden = false;
+    }
+    updateSpreadNav();
+  };
+  if (!animate) {
+    apply();
+    return;
+  }
+  gsap.killTweensOf(extraSpread);
+  apply();
+  if (data) {
+    gsap.fromTo(extraSpread, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.28, ease: 'power2.out' });
+  }
+}
+
 function fillDetail(index) {
   const exp = getBook(index);
+  currentSpreads = buildBookSpreads(exp);
+  setSpreadPage(0, false);
   pageNum.textContent = exp.num;
   detailTitle.textContent = exp.title;
   detailSub.textContent = exp.subtitle;
@@ -501,6 +628,16 @@ function openDetail(index) {
   if (index < 0 || index >= TOTAL_BOOKS) return;
   if (mode !== 'shelf' && mode !== 'covers') return;
   if (menuOpen) closeMenu();
+  if (mode === 'detail') {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (spreadIndex < currentSpreads.length - 1) setSpreadPage(spreadIndex + 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (spreadIndex > 0) setSpreadPage(spreadIndex - 1);
+    }
+    return;
+  }
   if (mode === 'covers') {
     // lift the covers away and let the book come out of the case
     coversEl.classList.remove('is-open');
@@ -659,6 +796,12 @@ $$('.info-overlay').forEach((overlay) => {
 });
 
 detailClose.addEventListener('click', closeDetail);
+spreadPrev.addEventListener('click', () => {
+  if (mode === 'detail' && spreadIndex > 0) setSpreadPage(spreadIndex - 1);
+});
+spreadNext.addEventListener('click', () => {
+  if (mode === 'detail' && spreadIndex < currentSpreads.length - 1) setSpreadPage(spreadIndex + 1);
+});
 detailScroll.addEventListener('click', (e) => {
   if (e.target === detailScroll || e.target === detailEl) closeDetail();
 });
@@ -728,6 +871,16 @@ window.addEventListener('keydown', (e) => {
       closeCovers();
     } else if (menuOpen) {
       closeMenu();
+    }
+    return;
+  }
+  if (mode === 'detail') {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (spreadIndex < currentSpreads.length - 1) setSpreadPage(spreadIndex + 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (spreadIndex > 0) setSpreadPage(spreadIndex - 1);
     }
     return;
   }
