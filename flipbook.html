@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Page Flip — Flipbook Component</title>
+    <style>
+      :root {
+        --bg: #14100d;
+        --paper: #f6f1e7;
+        --paper-edge: #e9e0cf;
+        --ink: #27221d;
+        --muted: #6f655a;
+        --accent: #b45a2f;
+        --book-w: min(92vw, 860px);
+        --book-h: min(74vh, 560px);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: radial-gradient(circle at 50% 35%, #241c16 0%, var(--bg) 70%);
+        color: #f3eadc;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+      }
+
+      .flipbook-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 22px;
+        width: 100%;
+      }
+
+      /* Container utama dengan perspective 1500px */
+      .book-stage {
+        position: relative;
+        width: var(--book-w);
+        height: var(--book-h);
+        perspective: 1500px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        user-select: none;
+      }
+
+      .book {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+      }
+
+      /* Bayangan jilid tengah (spine shadow) */
+      .book::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 34px;
+        transform: translateX(-50%);
+        pointer-events: none;
+        z-index: 999;
+        background: linear-gradient(
+          90deg,
+          rgba(20, 14, 10, 0) 0%,
+          rgba(20, 14, 10, 0.14) 38%,
+          rgba(12, 8, 5, 0.34) 50%,
+          rgba(20, 14, 10, 0.14) 62%,
+          rgba(20, 14, 10, 0) 100%
+        );
+      }
+
+      /* Setiap lembar kertas */
+      .sheet {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 50%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transform-origin: left center;
+        transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+        will-change: transform;
+        cursor: pointer;
+      }
+
+      .sheet.is-flipped {
+        transform: rotateY(-180deg);
+      }
+
+      .face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        background: linear-gradient(90deg, var(--paper-edge) 0%, var(--paper) 12%, var(--paper) 94%, #ebe3d4 100%);
+        color: var(--ink);
+        padding: clamp(20px, 3.6vw, 40px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        border-radius: 0 6px 6px 0;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      }
+
+      /* Sisi belakang lembar kertas diputar 180deg */
+      .face-back {
+        transform: rotateY(180deg);
+        border-radius: 6px 0 0 6px;
+        background: linear-gradient(270deg, var(--paper-edge) 0%, var(--paper) 12%, var(--paper) 94%, #ebe3d4 100%);
+      }
+
+      /* Gradasi bayangan halus di area jilid pada masing-masing sisi */
+      .face-front::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 28px;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(35, 24, 14, 0.16) 0%, rgba(35, 24, 14, 0) 100%);
+      }
+
+      .face-back::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 28px;
+        pointer-events: none;
+        background: linear-gradient(270deg, rgba(35, 24, 14, 0.16) 0%, rgba(35, 24, 14, 0) 100%);
+      }
+
+      .page-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .page-body {
+        margin: auto 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .kicker {
+        margin: 0;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      .page-body h2 {
+        margin: 0;
+        font-size: clamp(22px, 2.8vw, 32px);
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+
+      .page-body p {
+        margin: 0;
+        font-size: clamp(13px, 1.4vw, 15px);
+        line-height: 1.65;
+        color: #3f3831;
+      }
+
+      .page-foot {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--muted);
+        border-top: 1px solid rgba(40, 32, 24, 0.12);
+        padding-top: 12px;
+      }
+
+      /* Kontrol navigasi */
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(255, 246, 234, 0.08);
+        border: 1px solid rgba(255, 235, 210, 0.16);
+      }
+
+      .nav-btn {
+        border: 0;
+        background: rgba(255, 246, 234, 0.12);
+        color: #f6ede0;
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s ease, opacity 0.2s ease;
+      }
+
+      .nav-btn:hover:not(:disabled) {
+        background: rgba(255, 246, 234, 0.22);
+      }
+
+      .nav-btn:disabled {
+        opacity: 0.32;
+        cursor: default;
+      }
+
+      .status {
+        min-width: 90px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 640px) {
+        :root {
+          --book-w: 94vw;
+          --book-h: min(62vh, 420px);
+        }
+        .face {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="flipbook-wrap">
+      <section class="book-stage" aria-label="Buku 3D Interaktif">
+        <div class="book" id="book"></div>
+      </section>
+
+      <nav class="controls" aria-label="Navigasi Halaman">
+        <button class="nav-btn" id="prev-btn" type="button">← Sebelumnya</button>
+        <span class="status" id="status">01 / 04</span>
+        <button class="nav-btn" id="next-btn" type="button">Berikutnya →</button>
+      </nav>
+    </main>
+
+    <script>
+      const SHEETS_DATA = [
+        {
+          front: {
+            kicker: 'Sampul · 2026',
+            title: 'Interaction Library',
+            body: 'Klik langsung pada halaman atau gunakan tombol di bawah untuk membalik lembar kertas secara 3D.',
+            page: '01',
+          },
+          back: {
+            kicker: 'Bab I',
+            title: 'Gerak & Bobot',
+            body: 'Kurva cubic-bezier(0.645, 0.045, 0.355, 1) memberikan akselerasi awal yang lembut dan pendaratan yang tenang.',
+            page: '02',
+          },
+        },
+        {
+          front: {
+            kicker: 'Bab II',
+            title: 'Kedalaman Jilid',
+            body: 'Gradasi bayangan di tengah buku menjaga ilusi lipatan kertas agar tetap terasa nyata.',
+            page: '03',
+          },
+          back: {
+            kicker: 'Bab III',
+            title: 'Optimasi GPU',
+            body: 'Hanya properti transform yang dianimasikan dengan will-change: transform sehingga frame rate tetap stabil.',
+            page: '04',
+          },
+        },
+        {
+          front: {
+            kicker: 'Bab IV',
+            title: 'Manajemen Z-Index',
+            body: 'Setiap lembar diperbarui z-index-nya otomatis saat dibalik maju maupun mundur agar tidak saling menembus.',
+            page: '05',
+          },
+          back: {
+            kicker: 'Bab V',
+            title: 'Sentuhan Langsung',
+            body: 'Klik halaman kanan untuk maju ke lembar berikutnya, atau klik halaman kiri untuk kembali.',
+            page: '06',
+          },
+        },
+        {
+          front: {
+            kicker: 'Bab VI',
+            title: 'Responsif',
+            body: 'Ukuran buku menyesuaikan layar desktop maupun ponsel secara proporsional.',
+            page: '07',
+          },
+          back: {
+            kicker: 'Penutup',
+            title: 'Terima Kasih',
+            body: 'Anda telah membaca seluruh halaman. Klik Sebelumnya untuk membalik kembali ke awal.',
+            page: '08',
+          },
+        },
+      ];
+
+      const bookEl = document.getElementById('book');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const statusEl = document.getElementById('status');
+
+      let currentSheet = 0; // Jumlah lembar yang sudah dibalik (0 .. SHEETS_DATA.length)
+      const sheetEls = [];
+
+      function renderFace(data, side) {
+        return `
+          <div class="face face-${side}">
+            <header class="page-head">
+              <span>Interaction Library</span>
+              <span>Hal. ${data.page}</span>
+            </header>
+            <div class="page-body">
+              <p class="kicker">${data.kicker}</p>
+              <h2>${data.title}</h2>
+              <p>${data.body}</p>
+            </div>
+            <footer class="page-foot">
+              <span>3D Flipbook</span>
+              <span>${data.page}</span>
+            </footer>
+          </div>
+        `;
+      }
+
+      // Bangun elemen lembar kertas
+      SHEETS_DATA.forEach((item, index) => {
+        const sheet = document.createElement('div');
+        sheet.className = 'sheet';
+        sheet.innerHTML = renderFace(item.front, 'front') + renderFace(item.back, 'back');
+
+        // Klik langsung pada lembar: jika belum dibalik -> maju, jika sudah dibalik -> mundur
+        sheet.addEventListener('click', () => {
+          if (sheet.classList.contains('is-flipped')) {
+            goToSheet(index);
+          } else {
+            goToSheet(index + 1);
+          }
+        });
+
+        bookEl.appendChild(sheet);
+        sheetEls.push(sheet);
+      });
+
+      // Logika otomatis memperbarui z-index agar tumpukan kertas tidak saling menembus
+      function updateZIndexes() {
+        const total = sheetEls.length;
+        sheetEls.forEach((sheet, i) => {
+          if (i < currentSheet) {
+            // Lembar yang sudah dibalik ke kiri: makin besar index-nya, makin di atas
+            sheet.style.zIndex = String(i + 1);
+          } else {
+            // Lembar yang masih di kanan: makin kecil index-nya, makin di atas
+            sheet.style.zIndex = String(total - i + 1);
+          }
+        });
+      }
+
+      function updateControls() {
+        const total = sheetEls.length;
+        prevBtn.disabled = currentSheet <= 0;
+        nextBtn.disabled = currentSheet >= total;
+        const pad = (n) => String(n).padStart(2, '0');
+        statusEl.textContent = `${pad(currentSheet)} / ${pad(total)}`;
+      }
+
+      function goToSheet(target) {
+        const clamped = Math.max(0, Math.min(sheetEls.length, target));
+        if (clamped === currentSheet) return;
+        currentSheet = clamped;
+
+        sheetEls.forEach((sheet, i) => {
+          sheet.classList.toggle('is-flipped', i < currentSheet);
+        });
+
+        updateZIndexes();
+        updateControls();
+      }
+
+      prevBtn.addEventListener('click', () => goToSheet(currentSheet - 1));
+      nextBtn.addEventListener('click', () => goToSheet(currentSheet + 1));
+
+      // Inisialisasi awal
+      updateZIndexes();
+      updateControls();
+    </script>
+  </body>
+</html>
