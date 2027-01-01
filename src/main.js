@@ -1,7 +1,10 @@
 import '@fontsource-variable/manrope/index.css';
 import './style.css';
 import gsap from 'gsap';
-import { EXPERIMENTS } from './data.js';
+import { EXPERIMENTS, EXTRA_BOOKS } from './data.js';
+
+const getBook = (index) => (index < EXPERIMENTS.length ? EXPERIMENTS[index] : EXTRA_BOOKS[index - EXPERIMENTS.length]);
+const TOTAL_BOOKS = EXPERIMENTS.length + EXTRA_BOOKS.length;
 import { preloadImages, IMAGES } from './assets.js';
 import { createRoom } from './scene.js';
 import { DEMO_MOUNTS } from './demos/index.js';
@@ -323,8 +326,118 @@ function closeAbout(after) {
 /* Open book                                                           */
 /* ------------------------------------------------------------------ */
 
+function mountExtraDemo(root, exp) {
+  root.style.position = 'relative';
+  root.style.width = '100%';
+  root.style.height = '100%';
+  root.style.overflow = 'hidden';
+  root.style.display = 'grid';
+  root.style.placeItems = 'center';
+  root.style.userSelect = 'none';
+
+  if (exp.id === 'overhear') {
+    root.style.cursor = 'pointer';
+    root.innerHTML = `<div style="text-align:center;color:rgba(243,233,216,0.5);font-size:12px;letter-spacing:0.16em;text-transform:uppercase;pointer-events:none">Tap to send a ripple</div>`;
+    const onDown = (e) => {
+      const rect = root.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const ring = document.createElement('span');
+      Object.assign(ring.style, {
+        position: 'absolute',
+        left: `${x}px`,
+        top: `${y}px`,
+        width: '16px',
+        height: '16px',
+        borderRadius: '50%',
+        border: '1.5px solid rgba(224,178,119,0.75)',
+        transform: 'translate(-50%,-50%) scale(1)',
+        pointerEvents: 'none',
+      });
+      root.appendChild(ring);
+      gsap.to(ring, { scale: 16, opacity: 0, duration: 1.4, ease: 'power2.out', onComplete: () => ring.remove() });
+    };
+    root.addEventListener('pointerdown', onDown);
+    return () => root.removeEventListener('pointerdown', onDown);
+  }
+
+  if (exp.id === 'friction') {
+    root.innerHTML = `<div class="friction-block" style="width:128px;height:128px;border-radius:16px;background:linear-gradient(145deg,#c9a278,#8e643f);box-shadow:0 22px 44px rgba(0,0,0,0.45);display:grid;place-items:center;color:#211912;font-weight:700;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;cursor:grab;touch-action:none">Drag</div>`;
+    const block = root.querySelector('.friction-block');
+    let dragging = false;
+    let bx = 0;
+    let by = 0;
+    let vx = 0;
+    let vy = 0;
+    let lx = 0;
+    let ly = 0;
+    let raf = 0;
+    const step = () => {
+      if (!dragging) {
+        bx += vx;
+        by += vy;
+        vx *= 0.88;
+        vy *= 0.88;
+        const maxX = Math.max(40, root.clientWidth / 2 - 76);
+        const maxY = Math.max(40, root.clientHeight / 2 - 76);
+        if (Math.abs(bx) > maxX) { bx = Math.sign(bx) * maxX; vx *= -0.35; }
+        if (Math.abs(by) > maxY) { by = Math.sign(by) * maxY; vy *= -0.35; }
+        block.style.transform = `translate3d(${bx}px,${by}px,0)`;
+      }
+      if (Math.abs(vx) > 0.08 || Math.abs(vy) > 0.08 || dragging) raf = requestAnimationFrame(step);
+      else raf = 0;
+    };
+    const onDown = (e) => {
+      dragging = true;
+      lx = e.clientX;
+      ly = e.clientY;
+      vx = 0;
+      vy = 0;
+      block.style.cursor = 'grabbing';
+      block.setPointerCapture(e.pointerId);
+      if (!raf) raf = requestAnimationFrame(step);
+    };
+    const onMove = (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx;
+      const dy = e.clientY - ly;
+      lx = e.clientX;
+      ly = e.clientY;
+      vx = dx * 0.7;
+      vy = dy * 0.7;
+      bx += dx;
+      by += dy;
+      block.style.transform = `translate3d(${bx}px,${by}px,0)`;
+    };
+    const onUp = () => {
+      dragging = false;
+      block.style.cursor = 'grab';
+    };
+    block.addEventListener('pointerdown', onDown);
+    block.addEventListener('pointermove', onMove);
+    block.addEventListener('pointerup', onUp);
+    block.addEventListener('pointercancel', onUp);
+    return () => cancelAnimationFrame(raf);
+  }
+
+  // Light
+  root.innerHTML = `<div style="position:relative;width:100%;height:100%;display:grid;place-items:center;padding:36px;text-align:center">
+    <p style="margin:0;max-width:280px;font-size:20px;line-height:1.45;font-weight:500;color:rgba(246,232,208,0.92)">“A single warm lamp turns an ordinary shelf into a quiet room.”</p>
+    <div class="light-mask" style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 130px at 50% 50%, rgba(255,212,150,0.06) 0%, rgba(12,13,20,0.92) 72%)"></div>
+  </div>`;
+  const mask = root.querySelector('.light-mask');
+  const onMove = (e) => {
+    const rect = root.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    mask.style.background = `radial-gradient(circle 135px at ${x}% ${y}%, rgba(255,212,150,0.08) 0%, rgba(12,13,20,0.92) 72%)`;
+  };
+  root.addEventListener('pointermove', onMove);
+  return () => root.removeEventListener('pointermove', onMove);
+}
+
 function fillDetail(index) {
-  const exp = EXPERIMENTS[index];
+  const exp = getBook(index);
   pageNum.textContent = exp.num;
   detailTitle.textContent = exp.title;
   detailSub.textContent = exp.subtitle;
@@ -352,10 +465,14 @@ function fillDetail(index) {
   demoPanel.innerHTML = '<div class="demo-root" id="demo-root"></div>';
   const demoRoot = demoPanel.querySelector('#demo-root');
   try {
-    const mount = DEMO_MOUNTS[exp.id];
-    if (!mount) throw new Error(`No demo for ${exp.id}`);
-    const cleanup = mount(demoRoot, exp, { images: imageCache, imageUrls: IMAGES, gsap });
-    destroyDemo = typeof cleanup === 'function' ? cleanup : () => {};
+    if (index >= EXPERIMENTS.length) {
+      destroyDemo = mountExtraDemo(demoRoot, exp);
+    } else {
+      const mount = DEMO_MOUNTS[exp.id];
+      if (!mount) throw new Error(`No demo for ${exp.id}`);
+      const cleanup = mount(demoRoot, exp, { images: imageCache, imageUrls: IMAGES, gsap });
+      destroyDemo = typeof cleanup === 'function' ? cleanup : () => {};
+    }
   } catch (err) {
     console.error(`Demo "${exp.id}" failed to start:`, err);
     demoRoot.innerHTML = '';
@@ -381,7 +498,7 @@ function revealDetail(index) {
 }
 
 function openDetail(index) {
-  if (index < 0 || index >= EXPERIMENTS.length) return;
+  if (index < 0 || index >= TOTAL_BOOKS) return;
   if (mode !== 'shelf' && mode !== 'covers') return;
   if (menuOpen) closeMenu();
   if (mode === 'covers') {
@@ -468,7 +585,7 @@ function onHover(index, x, y) {
   }
   if (index !== hoverShownIndex) {
     hoverShownIndex = index;
-    const exp = EXPERIMENTS[index];
+    const exp = getBook(index);
     hoverLabel.innerHTML = `<b>${exp.num}</b><span>${exp.title}</span><em>${exp.subtitle}</em>`;
   }
   lastHoverPoint = { x, y };

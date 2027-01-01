@@ -1415,22 +1415,30 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   const bookGap = 0.045;
   let cursorX = -2.2;
 
-  // two dark books before number 01
+  // two dark books before number 01 (openable bonus notes)
   const preBooks = [
-    { num: '', title: 'Overhear', subtitle: 'Field Notes', color: '#3b342d', ink: '#c2b29b', height: 2.1, thickness: 0.29, x: -2.93 },
-    { num: '', title: 'Friction', subtitle: 'Small Studies', color: '#292623', ink: '#b9a88f', height: 2.32, thickness: 0.3, x: -2.59 },
+    { num: '', title: 'Overhear', subtitle: 'Field Notes', color: '#3b342d', ink: '#c2b29b', height: 2.1, thickness: 0.29, x: -2.93, bookIndex: EXPERIMENTS.length },
+    { num: '', title: 'Friction', subtitle: 'Small Studies', color: '#292623', ink: '#b9a88f', height: 2.32, thickness: 0.3, x: -2.59, bookIndex: EXPERIMENTS.length + 1 },
   ];
   preBooks.forEach((b) => {
+    const base = { x: b.x, y: UPPER_FLOOR + b.height / 2, z: 0.35, rotX: 0, rotY: 0, rotZ: 0 };
+    const group = new THREE.Group();
+    group.position.set(base.x, base.y, base.z);
+    group.userData = { index: b.bookIndex, base };
     const baseMat = new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.64, metalness: 0.03 });
     const body = new THREE.Mesh(new RoundedBoxGeometry(b.thickness, b.height, 0.6, 3, 0.022), baseMat);
-    body.position.set(b.x, UPPER_FLOOR + b.height / 2, 0.35);
     body.castShadow = true;
     body.receiveShadow = true;
-    bookcase.add(body);
+    body.userData.bookIndex = b.bookIndex;
+    group.add(body);
     const spineTex = makeSpineTexture(b, { dark: true });
     const spine = new THREE.Mesh(new THREE.PlaneGeometry(b.thickness * 0.92, b.height * 0.985), new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.66, metalness: 0.02 }));
-    spine.position.set(b.x, UPPER_FLOOR + b.height / 2, 0.35 + 0.302);
-    bookcase.add(spine);
+    spine.position.set(0, 0, 0.302);
+    spine.userData.bookIndex = b.bookIndex;
+    group.add(spine);
+    bookcase.add(group);
+    books[b.bookIndex] = group;
+    pickables.push(body, spine);
   });
 
   EXPERIMENTS.forEach((exp, index) => {
@@ -1471,7 +1479,7 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     group.add(pageBottom);
 
     bookcase.add(group);
-    books.push(group);
+    books[index] = group;
     pickables.push(body, spine);
 
     // faint contact shadow under each book
@@ -1487,26 +1495,32 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   rowShadow.position.set(cursorX / 2 - 0.22, UPPER_FLOOR + 0.006, 0.42);
   bookcase.add(rowShadow);
 
-  // the leaning "Light" book after number 11
+  // the leaning "Light" book after number 11 (openable bonus note)
   {
+    const lightIdx = EXPERIMENTS.length + 2;
     const exp = { num: '', title: 'Light', subtitle: 'Collected Notes', color: '#2f3149', ink: '#cbb9a4', height: 2.13, thickness: 0.27 };
+    const base = { x: 2.09, y: UPPER_FLOOR + 0.025, z: 0.34, rotX: 0, rotY: -0.04, rotZ: -0.31 };
     const g = new THREE.Group();
-    g.position.set(2.09, UPPER_FLOOR + 0.025, 0.34);
-    g.rotation.z = -0.31;
-    g.rotation.y = -0.04;
+    g.position.set(base.x, base.y, base.z);
+    g.rotation.set(base.rotX, base.rotY, base.rotZ);
+    g.userData = { index: lightIdx, base };
     const baseMat = new THREE.MeshStandardMaterial({ color: exp.color, roughness: 0.56, metalness: 0.04 });
     const body = new THREE.Mesh(new RoundedBoxGeometry(exp.thickness, exp.height, 0.6, 4, 0.022), baseMat);
     body.position.y = exp.height / 2;
     body.castShadow = true;
     body.receiveShadow = true;
+    body.userData.bookIndex = lightIdx;
     g.add(body);
     const spine = new THREE.Mesh(
       new THREE.PlaneGeometry(exp.thickness * 0.93, exp.height * 0.985),
       new THREE.MeshStandardMaterial({ map: makeSpineTexture(exp, { dark: true }), roughness: 0.6, metalness: 0.03 }),
     );
     spine.position.set(0, exp.height / 2, 0.603);
+    spine.userData.bookIndex = lightIdx;
     g.add(spine);
     bookcase.add(g);
+    books[lightIdx] = g;
+    pickables.push(body, spine);
   }
 
   /* ---------------- right nook props ---------------- */
