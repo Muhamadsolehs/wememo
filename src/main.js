@@ -446,83 +446,63 @@ function mountExtraDemo(root, exp) {
 
 function buildBookSpreads(exp) {
   const num = exp.num || '—';
+  const accent = exp.color === '#3b342d' || exp.color === '#292623' || exp.color === '#2f3149' ? '#8d6f4e' : exp.color;
   const howItems = (exp.how || []).map((line, i) => `<li><span>0${i + 1}</span>${line}</li>`).join('');
-  return [
-    null, // Spread 0 (pages 01–02): original left notes + right live demo
-    {
-      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">03</span></header>
-        <div class="extra-body">
-          <p class="extra-kicker">Chapter I · The Idea</p>
-          <h3>${exp.subtitle}</h3>
-          <p>${exp.body}</p>
-          <p class="extra-note">${exp.made}</p>
-        </div>
-        <footer class="page-foot"><span>Interaction Library</span><span>Page 03</span></footer>`,
-      right: `<header class="page-head"><span class="page-brand">Notes</span><span class="page-num">04</span></header>
-        <div class="extra-body">
-          <p class="extra-kicker">How It Responds</p>
-          <ul class="extra-list">${howItems}</ul>
-        </div>
-        <footer class="page-foot"><span>Book ${num}</span><span>Page 04</span></footer>`,
-    },
-    {
-      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">05</span></header>
-        <div class="extra-body">
-          <p class="extra-kicker">Chapter II · Feel & Rhythm</p>
-          <h3>Weight, timing, and pause.</h3>
-          <p>Good interactions rarely shout. They answer just quickly enough to feel alive, then settle back without lingering in your way.</p>
-          <p>Try alternating between slow, careful gestures and quick flicks on pages 01–02 to notice how the motion shifts.</p>
-        </div>
-        <footer class="page-foot"><span>Interaction Library</span><span>Page 05</span></footer>`,
-      right: `<header class="page-head"><span class="page-brand">Field Study</span><span class="page-num">06</span></header>
-        <div class="extra-body extra-center">
-          <span class="extra-monogram" style="color:${exp.color === '#3b342d' || exp.color === '#292623' || exp.color === '#2f3149' ? '#8d6f4e' : exp.color}">${num}</span>
-          <p class="extra-quote">“${exp.title} is most noticeable the moment it stops.”</p>
-        </div>
-        <footer class="page-foot"><span>${exp.subtitle}</span><span>Page 06</span></footer>`,
-    },
-    {
-      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">07</span></header>
-        <div class="extra-body">
-          <p class="extra-kicker">Chapter III · Build Notes</p>
-          <h3>${exp.built}</h3>
-          <p>Kept self-contained so it can live on a single shelf without external dependencies or state leaking between books.</p>
-          <p>Every study can be reopened, reset, and explored as many times as you like.</p>
-        </div>
-        <footer class="page-foot"><span>Interaction Library</span><span>Page 07</span></footer>`,
-      right: `<header class="page-head"><span class="page-brand">Context</span><span class="page-num">08</span></header>
-        <div class="extra-body">
-          <p class="extra-kicker">Where It Fits</p>
-          <ul class="extra-list">
-            <li><span>01</span>Small editorial moments where curiosity is rewarded.</li>
-            <li><span>02</span>Quiet transitions that preserve spatial continuity.</li>
-            <li><span>03</span>Tactile controls that invite a second look.</li>
-          </ul>
-        </div>
-        <footer class="page-foot"><span>Book ${num}</span><span>Page 08</span></footer>`,
-    },
-    {
-      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">09</span></header>
-        <div class="extra-body">
-          <p class="extra-kicker">Chapter IV · Variations</p>
-          <h3>Things to try next.</h3>
-          <ul class="extra-list">
-            <li><span>01</span>Pair it with softer damping for a calmer tempo.</li>
-            <li><span>02</span>Reduce travel distance on smaller touch screens.</li>
-            <li><span>03</span>Combine with light or sound cues for deeper feedback.</li>
-          </ul>
-        </div>
-        <footer class="page-foot"><span>Interaction Library</span><span>Page 09</span></footer>`,
-      right: `<header class="page-head"><span class="page-brand">Colophon</span><span class="page-num">10</span></header>
-        <div class="extra-body extra-center">
-          <p class="extra-kicker">End of Book ${num}</p>
-          <h3 style="margin-top:8px">${exp.title}</h3>
-          <p style="max-width:240px;margin-top:10px">${exp.made}</p>
-          <p class="extra-note" style="margin-top:22px">${exp.built}</p>
-        </div>
-        <footer class="page-foot"><span>Interaction Library</span><span>Page 10</span></footer>`,
-    },
+  const chapters = [
+    ['Chapter I · The Idea', exp.subtitle, exp.body, exp.made, 'How It Responds', howItems],
+    ['Chapter II · Feel & Rhythm', 'Weight, timing, and pause.', 'Good interactions rarely shout. They answer just quickly enough to feel alive, then settle back without lingering in your way.', 'Alternate slow gestures with quick flicks on pages 01–02.', 'Field Study', null],
+    ['Chapter III · Build Notes', exp.built, 'Kept self-contained so it can live on a single shelf without external dependencies or state leaking between books.', 'Every study can be reopened, reset, and explored freely.', 'Where It Fits', `<li><span>01</span>Small editorial moments where curiosity is rewarded.</li><li><span>02</span>Quiet transitions that preserve spatial continuity.</li><li><span>03</span>Tactile controls that invite a second look.</li>`],
+    ['Chapter IV · Gestures', 'Input as conversation.', 'A pointer moving across glass is a blunt tool. Careful velocity sampling and damping turn raw coordinates into something closer to touch.', 'Observe how direction and speed shape the response.', 'Input Notes', `<li><span>01</span>Pointer down captures intent without lag.</li><li><span>02</span>Move samples velocity continuously.</li><li><span>03</span>Release hands control back to inertia.</li>`],
+    ['Chapter V · Boundaries', 'Edges that feel soft.', 'Hard stops break illusion. Letting objects slow as they approach a boundary keeps motion grounded inside the frame.', 'Nothing snaps rigidly when it can settle gently.', 'Edge Study', `<li><span>01</span>Measure distance from the visible margin.</li><li><span>02</span>Attenuate energy before contact.</li><li><span>03</span>Return cleanly without nervous jitter.</li>`],
+    ['Chapter VI · Silence', 'What happens at rest.', 'Between interactions, the page should breathe. A good sketch knows how to become still again and yield attention to the reader.', 'Stillness makes the next movement feel intentional.', 'Rest State', null],
+    ['Chapter VII · Craft', 'Tuning by hand.', 'No single easing curve works for everything. Curves are adjusted frame by frame until the start, middle, and settle all agree.', exp.built, 'Tuning Notes', `<li><span>01</span>Trim durations that feel sluggish.</li><li><span>02</span>Avoid overshoots that distract from the content.</li><li><span>03</span>Test both mouse and touch rhythm.</li>`],
+    ['Chapter VIII · Contrast', 'Clarity in low light.', 'Warm paper on a dark room creates natural hierarchy. Only the focal element asks for your eye; the rest stays calm.', 'Soft shadows anchor floating elements in space.', 'Light & Tone', `<li><span>01</span>Keep primary copy high contrast and unhurried.</li><li><span>02</span>Let supporting metadata step back quietly.</li><li><span>03</span>Use a single accent sparingly.</li>`],
+    ['Chapter IX · Scale', 'Small screens, large screens.', 'Proportional spacing ensures the study feels balanced on a wide desktop monitor and a handheld phone alike.', 'Margins scale fluidly with the spread width.', 'Layout Notes', `<li><span>01</span>Maintain comfortable reading line lengths.</li><li><span>02</span>Preserve generous vertical breathing room.</li><li><span>03</span>Keep interactive targets easy to reach.</li>`],
+    ['Chapter X · Variations', 'Things to try next.', 'Small changes in mass, friction, or timing can turn one study into a family of related moods.', 'Fork the sketch in your mind before writing a line.', 'Experiments', `<li><span>01</span>Pair it with softer damping for a calmer tempo.</li><li><span>02</span>Reduce travel distance on smaller touch screens.</li><li><span>03</span>Combine with subtle light cues for feedback.</li>`],
   ];
+
+  const spreads = [null]; // Spread 0 (pages 01–02): original notes + live demo
+  chapters.forEach(([kicker, heading, p1, p2, rightLabel, listHtml], idx) => {
+    const lp = pad2(idx * 2 + 3);
+    const rp = pad2(idx * 2 + 4);
+    const rightBody = listHtml
+      ? `<div class="extra-body"><p class="extra-kicker">${rightLabel}</p><ul class="extra-list">${listHtml}</ul></div>`
+      : `<div class="extra-body extra-center"><span class="extra-monogram" style="color:${accent}">${num}</span><p class="extra-quote">“${exp.title} is most noticeable the moment it stops.”</p></div>`;
+    spreads.push({
+      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">${lp}</span></header>
+        <div class="extra-body">
+          <p class="extra-kicker">${kicker}</p>
+          <h3>${heading}</h3>
+          <p>${p1}</p>
+          <p class="extra-note">${p2}</p>
+        </div>
+        <footer class="page-foot"><span>Interaction Library</span><span>Page ${lp}</span></footer>`,
+      right: `<header class="page-head"><span class="page-brand">${rightLabel}</span><span class="page-num">${rp}</span></header>
+        ${rightBody}
+        <footer class="page-foot"><span>Book ${num}</span><span>Page ${rp}</span></footer>`,
+    });
+  });
+
+  // Spread 11 (pages 23–24): Closing Notes & Colophon
+  spreads.push({
+    left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">23</span></header>
+      <div class="extra-body">
+        <p class="extra-kicker">Chapter XI · Closing</p>
+        <h3>Return to the shelf.</h3>
+        <p>Flip back to pages 01–02 anytime to try the live sample again, or press Esc to return this volume to its place under the lamp.</p>
+      </div>
+      <footer class="page-foot"><span>Interaction Library</span><span>Page 23</span></footer>`,
+    right: `<header class="page-head"><span class="page-brand">Colophon</span><span class="page-num">24</span></header>
+      <div class="extra-body extra-center">
+        <p class="extra-kicker">End of Book ${num}</p>
+        <h3 style="margin-top:8px">${exp.title}</h3>
+        <p style="max-width:240px;margin-top:10px">${exp.made}</p>
+        <p class="extra-note" style="margin-top:22px">${exp.built}</p>
+      </div>
+      <footer class="page-foot"><span>Interaction Library</span><span>Page 24</span></footer>`,
+  });
+
+  return spreads;
 }
 
 function updateSpreadNav() {

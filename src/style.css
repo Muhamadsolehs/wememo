@@ -1026,18 +1026,27 @@ body.detail-open .top-actions {
   position: fixed;
   left: 50%;
   bottom: max(18px, env(safe-area-inset-bottom));
-  z-index: 60;
+  z-index: 80;
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 7px 10px;
-  border: 1px solid rgba(255, 231, 198, 0.18);
+  border: 1px solid rgba(255, 231, 198, 0.22);
   border-radius: 999px;
-  background: rgba(18, 13, 10, 0.78);
+  background: rgba(18, 13, 10, 0.86);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   transform: translateX(-50%);
   color: #f3e8d6;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.detail.is-open .spread-nav {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .spread-btn {
