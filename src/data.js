@@ -2,7 +2,7 @@ export const EXPERIMENTS = [
   {
     id: 'drag',
     num: '01',
-    title: 'Drag',
+    title: '2028',
     subtitle: 'Loose Tiles',
     color: '#d69a55',
     ink: '#382615',
@@ -17,7 +17,7 @@ export const EXPERIMENTS = [
   {
     id: 'repel',
     num: '02',
-    title: 'Repel',
+    title: '2029',
     subtitle: 'Cursor Field',
     color: '#d8c1ab',
     ink: '#3a2b21',
@@ -32,7 +32,7 @@ export const EXPERIMENTS = [
   {
     id: 'skew',
     num: '03',
-    title: 'Skew',
+    title: '2030',
     subtitle: 'Velocity Feel',
     color: '#d98d62',
     ink: '#3a2014',
@@ -47,7 +47,7 @@ export const EXPERIMENTS = [
   {
     id: 'dive',
     num: '04',
-    title: 'Dive',
+    title: '2031',
     subtitle: 'Depth Scroll',
     color: '#d8b16b',
     ink: '#342612',
@@ -62,7 +62,7 @@ export const EXPERIMENTS = [
   {
     id: 'magnify',
     num: '05',
-    title: 'Magnify',
+    title: '2032',
     subtitle: 'Index Lens',
     color: '#c5bf8c',
     ink: '#2e2c18',
@@ -77,7 +77,7 @@ export const EXPERIMENTS = [
   {
     id: 'bend',
     num: '06',
-    title: 'Bend',
+    title: '2033',
     subtitle: 'Scroll Bend',
     color: '#e1b24c',
     ink: '#36270b',
@@ -92,7 +92,7 @@ export const EXPERIMENTS = [
   {
     id: 'zoom',
     num: '07',
-    title: 'Zoom',
+    title: '2034',
     subtitle: 'Mosaic Zoom',
     color: '#d8ccb5',
     ink: '#342e25',
@@ -107,7 +107,7 @@ export const EXPERIMENTS = [
   {
     id: 'spin',
     num: '08',
-    title: 'Spin',
+    title: '2035',
     subtitle: 'Spatial Orbit',
     color: '#dfb15b',
     ink: '#34250d',
@@ -122,7 +122,7 @@ export const EXPERIMENTS = [
   {
     id: 'throw',
     num: '09',
-    title: 'Throw',
+    title: '2036',
     subtitle: 'Light Table',
     color: '#d6bc96',
     ink: '#382b1d',
@@ -137,7 +137,7 @@ export const EXPERIMENTS = [
   {
     id: 'draw',
     num: '10',
-    title: 'Draw',
+    title: '2037',
     subtitle: 'Drawn Line',
     color: '#e0a170',
     ink: '#3b2213',
@@ -152,7 +152,7 @@ export const EXPERIMENTS = [
   {
     id: 'strum',
     num: '11',
-    title: 'Strum',
+    title: '2038',
     subtitle: 'String Type',
     color: '#e3c17a',
     ink: '#382a15',
@@ -170,7 +170,7 @@ export const EXTRA_BOOKS = [
   {
     id: 'overhear',
     num: 'A',
-    title: 'Overhear',
+    title: '2026',
     subtitle: 'Field Notes',
     color: '#3b342d',
     ink: '#c2b29b',
@@ -183,7 +183,7 @@ export const EXTRA_BOOKS = [
   {
     id: 'friction',
     num: 'B',
-    title: 'Friction',
+    title: '2027',
     subtitle: 'Small Studies',
     color: '#292623',
     ink: '#b9a88f',
@@ -196,7 +196,7 @@ export const EXTRA_BOOKS = [
   {
     id: 'light',
     num: 'C',
-    title: 'Light',
+    title: '2039',
     subtitle: 'Collected Notes',
     color: '#2f3149',
     ink: '#cbb9a4',

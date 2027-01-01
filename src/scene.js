@@ -1417,8 +1417,8 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
 
   // two dark books before number 01 (openable bonus notes)
   const preBooks = [
-    { num: '', title: 'Overhear', subtitle: 'Field Notes', color: '#3b342d', ink: '#c2b29b', height: 2.1, thickness: 0.29, x: -2.93, bookIndex: EXPERIMENTS.length },
-    { num: '', title: 'Friction', subtitle: 'Small Studies', color: '#292623', ink: '#b9a88f', height: 2.32, thickness: 0.3, x: -2.59, bookIndex: EXPERIMENTS.length + 1 },
+    { num: '', title: '2026', subtitle: 'Field Notes', color: '#3b342d', ink: '#c2b29b', height: 2.1, thickness: 0.29, x: -2.93, bookIndex: EXPERIMENTS.length },
+    { num: '', title: '2027', subtitle: 'Small Studies', color: '#292623', ink: '#b9a88f', height: 2.32, thickness: 0.3, x: -2.59, bookIndex: EXPERIMENTS.length + 1 },
   ];
   preBooks.forEach((b) => {
     const base = { x: b.x, y: UPPER_FLOOR + b.height / 2, z: 0.35, rotX: 0, rotY: 0, rotZ: 0 };
@@ -1495,10 +1495,10 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   rowShadow.position.set(cursorX / 2 - 0.22, UPPER_FLOOR + 0.006, 0.42);
   bookcase.add(rowShadow);
 
-  // the leaning "Light" book after number 11 (openable bonus note)
+  // the leaning "2039" book after number 11 (openable bonus note)
   {
     const lightIdx = EXPERIMENTS.length + 2;
-    const exp = { num: '', title: 'Light', subtitle: 'Collected Notes', color: '#2f3149', ink: '#cbb9a4', height: 2.13, thickness: 0.27 };
+    const exp = { num: '', title: '2039', subtitle: 'Collected Notes', color: '#2f3149', ink: '#cbb9a4', height: 2.13, thickness: 0.27 };
     const base = { x: 2.09, y: UPPER_FLOOR + 0.025, z: 0.34, rotX: 0, rotY: -0.04, rotZ: -0.31 };
     const g = new THREE.Group();
     g.position.set(base.x, base.y, base.z);
