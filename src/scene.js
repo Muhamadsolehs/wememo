@@ -1123,6 +1123,58 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   bead.rotation.x = Math.PI;
   lampGroup.add(bead);
 
+  // generous invisible hit area covering the pull bead, cord, and shade
+  const lampHitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const lampHitBead = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.15, 10), lampHitMat);
+  lampHitBead.position.set(0, 3.2, 0.04);
+  lampHitBead.userData.isLamp = true;
+  lampGroup.add(lampHitBead);
+  const lampHitShade = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.55, 12), lampHitMat);
+  lampHitShade.position.set(0, 3.98, 0);
+  lampHitShade.userData.isLamp = true;
+  lampGroup.add(lampHitShade);
+  const lampPickables = [lampHitBead, lampHitShade];
+
+  let lampOn = true;
+  let lampBusy = false;
+
+  function toggleLamp() {
+    if (lampBusy) return;
+    lampBusy = true;
+    lampOn = !lampOn;
+    const on = lampOn;
+
+    // tactile pull-cord tug animation
+    gsap.killTweensOf(pull.position);
+    gsap.killTweensOf(bead.position);
+    gsap
+      .timeline()
+      .to(pull.position, { y: 3.24, duration: 0.14, ease: 'power2.in' }, 0)
+      .to(bead.position, { y: 2.73, duration: 0.14, ease: 'power2.in' }, 0)
+      .to(pull.position, { y: 3.39, duration: 0.42, ease: 'back.out(2.4)' }, 0.14)
+      .to(bead.position, { y: 2.88, duration: 0.42, ease: 'back.out(2.4)' }, 0.14);
+
+    // smooth light & glow transition
+    const d = on ? 0.45 : 0.28;
+    const ease = on ? 'power2.out' : 'power2.in';
+    gsap.to(spot, { intensity: on ? SPOT_INTENSITY : 0, duration: d, ease, overwrite: 'auto' });
+    gsap.to(warmFill, { intensity: on ? 12 : 0, duration: d, ease, overwrite: 'auto' });
+    gsap.to(nookLight, { intensity: on ? 16 : 0.8, duration: d, ease, overwrite: 'auto' });
+    gsap.to(moonLight, { intensity: on ? 12 : 18, duration: 0.6, ease: 'power2.out', overwrite: 'auto' });
+    gsap.to(glowMat, { opacity: on ? 0.64 : 0, duration: d, ease, overwrite: 'auto' });
+    gsap.to(glowMatSmall, { opacity: on ? 0.46 : 0, duration: d, ease, overwrite: 'auto' });
+    gsap.to(innerGlowMat, { opacity: on ? 0.55 : 0, duration: d, ease, overwrite: 'auto' });
+    gsap.to(beadMat, { emissiveIntensity: on ? 0.25 : 0.02, duration: d, ease, overwrite: 'auto' });
+    if (!on) {
+      gsap.to(bulbMat.color, { r: 0.17, g: 0.16, b: 0.15, duration: d, ease, overwrite: 'auto' });
+    } else {
+      gsap.to(bulbMat.color, { r: 1, g: 0.93, b: 0.8, duration: d, ease, overwrite: 'auto' });
+    }
+    window.setTimeout(() => {
+      lampBusy = false;
+    }, 320);
+  }
+
   const glowTex = makeGlowTexture();
   const glowMat = new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthTest: false, transparent: true, opacity: 0.64 });
   const lampGlow = new THREE.Sprite(glowMat);
@@ -1629,6 +1681,12 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     return -1;
   }
 
+  function pickLamp(e) {
+    ndcFromEvent(e);
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.intersectObjects(lampPickables, false).length > 0;
+  }
+
   function clearHover() {
     if (hovered === -1) return;
     const g = books[hovered];
@@ -1659,11 +1717,13 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
         gsap.to(g.position, { z: g.userData.base.z + 0.085, y: g.userData.base.y + 0.02, duration: 0.3, ease: 'power2.out', overwrite: 'auto' });
         canvas.style.cursor = 'pointer';
       } else {
-        canvas.style.cursor = 'default';
+        canvas.style.cursor = pickLamp(e) ? 'pointer' : 'default';
       }
       if (onHover) onHover(idx, e.clientX, e.clientY);
     } else if (idx !== -1 && onHover) {
       onHover(idx, e.clientX, e.clientY);
+    } else if (idx === -1) {
+      canvas.style.cursor = pickLamp(e) ? 'pointer' : 'default';
     }
   }
 
@@ -1678,6 +1738,10 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     pressPoint = null;
     if (moved > 9 || dt > 800) return;
     if (!enabled || busy || activeIndex !== -1) return;
+    if (pickLamp(e)) {
+      toggleLamp();
+      return;
+    }
     const idx = pick(e);
     if (idx !== -1 && onSelect) onSelect(idx);
   }
@@ -2034,10 +2098,12 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
       pos.array[i * 3 + 2] = m.z + Math.cos(elapsed * m.speed * 1.4 + m.phase) * 0.06;
     }
     pos.needsUpdate = true;
-    moteMat.opacity = 0.4 + Math.sin(elapsed * 0.7) * 0.07;
+    moteMat.opacity = (lampOn ? 0.4 : 0.14) + Math.sin(elapsed * 0.7) * 0.05;
 
-    // gentle lamp flicker
-    bulbMat.color.setRGB(1, 0.93 + Math.sin(elapsed * 2.2) * 0.012, 0.8 + Math.sin(elapsed * 1.7) * 0.01);
+    // gentle lamp flicker (only while the lamp is on)
+    if (lampOn && !lampBusy) {
+      bulbMat.color.setRGB(1, 0.93 + Math.sin(elapsed * 2.2) * 0.012, 0.8 + Math.sin(elapsed * 1.7) * 0.01);
+    }
 
     camera.lookAt(lookTarget);
     renderer.render(scene, camera);
