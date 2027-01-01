@@ -1022,6 +1022,23 @@ body.detail-open .top-actions {
   color: rgba(44, 42, 39, 0.78) !important;
 }
 
+/* 3D Flipbook turning sheet */
+.flip-sheet {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, #e8dfd0 0%, #f5f1e8 18%, #f4f0e7 88%, #e4dac9 100%);
+  box-shadow: -12px 0 28px rgba(0, 0, 0, 0.28), inset 14px 0 24px rgba(45, 32, 18, 0.14);
+  backface-visibility: visible;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
 .spread-nav {
   position: fixed;
   left: 50%;
@@ -1044,7 +1061,24 @@ body.detail-open .top-actions {
   transition: opacity 0.25s ease;
 }
 
-.detail.is-open .spread-nav {
+.detail.is-open /* 3D Flipbook turning sheet */
+.flip-sheet {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, #e8dfd0 0%, #f5f1e8 18%, #f4f0e7 88%, #e4dac9 100%);
+  box-shadow: -12px 0 28px rgba(0, 0, 0, 0.28), inset 14px 0 24px rgba(45, 32, 18, 0.14);
+  backface-visibility: visible;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.spread-nav {
   opacity: 1;
   pointer-events: auto;
 }

@@ -44,6 +44,7 @@ const demoFallback = $('#demo-fallback');
 const extraSpread = $('#extra-spread');
 const extraLeft = $('#extra-left');
 const extraRight = $('#extra-right');
+const flipSheet = $('#flip-sheet');
 const spreadPrev = $('#spread-prev');
 const spreadNext = $('#spread-next');
 const spreadIndicator = $('#spread-indicator');
@@ -525,42 +526,30 @@ function setSpreadPage(nextIndex, animate = true) {
   }
 
   const forward = clamped >= prevIndex;
+  gsap.killTweensOf(flipSheet);
   gsap.killTweensOf(pageLeft);
-  gsap.killTweensOf(demoPanel);
   apply();
+
+  // Real Flipbook sheet turning right -> left (forward) or left -> right (backward)
+  gsap.set(flipSheet, {
+    left: forward ? '50%' : '0%',
+    transformOrigin: forward ? 'left center' : 'right center',
+    transformPerspective: 1800,
+    rotateY: 0,
+    opacity: 0.96,
+    force3D: true,
+  });
+  gsap.to(flipSheet, {
+    rotateY: forward ? -180 : 180,
+    opacity: 0,
+    duration: 0.62,
+    ease: 'power2.inOut',
+    force3D: true,
+  });
   gsap.fromTo(
     pageLeft,
-    {
-      transformPerspective: 1800,
-      transformOrigin: 'right center',
-      rotateY: forward ? -18 : 15,
-      opacity: 0.72,
-      force3D: true,
-    },
-    {
-      rotateY: 0,
-      opacity: 1,
-      duration: 0.56,
-      ease: 'power2.out',
-      force3D: true,
-    },
-  );
-  gsap.fromTo(
-    demoPanel,
-    {
-      transformPerspective: 1800,
-      transformOrigin: 'left center',
-      rotateY: forward ? 10 : -12,
-      opacity: 0.88,
-      force3D: true,
-    },
-    {
-      rotateY: 0,
-      opacity: 1,
-      duration: 0.56,
-      ease: 'power2.out',
-      force3D: true,
-    },
+    { opacity: 0.55 },
+    { opacity: 1, duration: 0.45, delay: 0.14, ease: 'power2.out' },
   );
 }
 
