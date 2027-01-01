@@ -1350,6 +1350,8 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     ['Friction', '#2c2621'],
   ];
   const lowerRandom = rng(123);
+  const lowerBooks = [];
+  const lowerPickables = [];
   const placeLowerRow = (list, xStart, xEnd, z = 0.26) => {
     let x = xStart;
     let i = 0;
@@ -1359,16 +1361,28 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
       if (x + t > xEnd) break;
       const h = 1.25 + lowerRandom() * 0.55;
       const exp = { num: `L${i}`, title: item[0].toUpperCase(), subtitle: '', color: item[1], ink: '#cfbda0' };
+      const group = new THREE.Group();
+      group.position.set(x + t / 2, LOWER_FLOOR + h / 2, z);
+      group.userData = {
+        title: item[0],
+        baseZ: z,
+        baseY: LOWER_FLOOR + h / 2,
+        pulled: false,
+      };
       const baseMat = new THREE.MeshStandardMaterial({ color: item[1], roughness: 0.72, metalness: 0.02 });
       const body = new THREE.Mesh(new RoundedBoxGeometry(t, h, 0.56, 3, 0.022), baseMat);
-      body.position.set(x + t / 2, LOWER_FLOOR + h / 2, z);
       body.castShadow = true;
       body.receiveShadow = true;
-      bookcase.add(body);
+      body.userData.lowerBook = group;
+      group.add(body);
       const spineTex = makeSpineTexture(exp, { small: true, dark: true });
       const spine = new THREE.Mesh(new THREE.PlaneGeometry(t * 0.9, h * 0.98), new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.74, metalness: 0.02 }));
-      spine.position.set(x + t / 2, LOWER_FLOOR + h / 2, z + 0.283);
-      bookcase.add(spine);
+      spine.position.set(0, 0, 0.283);
+      spine.userData.lowerBook = group;
+      group.add(spine);
+      bookcase.add(group);
+      lowerBooks.push(group);
+      lowerPickables.push(body, spine);
       x += t + 0.03 + lowerRandom() * 0.025;
       i++;
     }
@@ -1687,6 +1701,46 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     return raycaster.intersectObjects(lampPickables, false).length > 0;
   }
 
+  let hoveredLower = null;
+  function pickLowerBook(e) {
+    ndcFromEvent(e);
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(lowerPickables, false);
+    return hits.length > 0 ? hits[0].object.userData.lowerBook : null;
+  }
+
+  function clearLowerHover() {
+    if (!hoveredLower) return;
+    const g = hoveredLower;
+    hoveredLower = null;
+    const u = g.userData;
+    gsap.to(g.position, {
+      z: u.pulled ? u.baseZ + 0.24 : u.baseZ,
+      y: u.pulled ? u.baseY + 0.035 : u.baseY,
+      duration: 0.3,
+      ease: 'power2.out',
+      overwrite: 'auto',
+    });
+  }
+
+  function toggleLowerBook(g) {
+    const u = g.userData;
+    u.pulled = !u.pulled;
+    gsap.to(g.position, {
+      z: u.pulled ? u.baseZ + 0.24 : u.baseZ,
+      y: u.pulled ? u.baseY + 0.035 : u.baseY,
+      duration: 0.42,
+      ease: u.pulled ? 'back.out(1.8)' : 'power3.inOut',
+      overwrite: 'auto',
+    });
+    gsap.to(g.rotation, {
+      x: u.pulled ? 0.045 : 0,
+      duration: 0.42,
+      ease: 'power2.out',
+      overwrite: 'auto',
+    });
+  }
+
   function clearHover() {
     if (hovered === -1) return;
     const g = books[hovered];
@@ -1717,13 +1771,29 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
         gsap.to(g.position, { z: g.userData.base.z + 0.085, y: g.userData.base.y + 0.02, duration: 0.3, ease: 'power2.out', overwrite: 'auto' });
         canvas.style.cursor = 'pointer';
       } else {
-        canvas.style.cursor = pickLamp(e) ? 'pointer' : 'default';
+        const lower = pickLowerBook(e);
+        if (lower !== hoveredLower) {
+          if (hoveredLower) clearLowerHover();
+          hoveredLower = lower;
+          if (lower && !lower.userData.pulled) {
+            gsap.to(lower.position, { z: lower.userData.baseZ + 0.09, y: lower.userData.baseY + 0.015, duration: 0.28, ease: 'power2.out', overwrite: 'auto' });
+          }
+        }
+        canvas.style.cursor = lower || pickLamp(e) ? 'pointer' : 'default';
       }
       if (onHover) onHover(idx, e.clientX, e.clientY);
     } else if (idx !== -1 && onHover) {
       onHover(idx, e.clientX, e.clientY);
     } else if (idx === -1) {
-      canvas.style.cursor = pickLamp(e) ? 'pointer' : 'default';
+      const lower = pickLowerBook(e);
+      if (lower !== hoveredLower) {
+        if (hoveredLower) clearLowerHover();
+        hoveredLower = lower;
+        if (lower && !lower.userData.pulled) {
+          gsap.to(lower.position, { z: lower.userData.baseZ + 0.09, y: lower.userData.baseY + 0.015, duration: 0.28, ease: 'power2.out', overwrite: 'auto' });
+        }
+      }
+      canvas.style.cursor = lower || pickLamp(e) ? 'pointer' : 'default';
     }
   }
 
@@ -1740,6 +1810,11 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     if (!enabled || busy || activeIndex !== -1) return;
     if (pickLamp(e)) {
       toggleLamp();
+      return;
+    }
+    const lower = pickLowerBook(e);
+    if (lower) {
+      toggleLowerBook(lower);
       return;
     }
     const idx = pick(e);
