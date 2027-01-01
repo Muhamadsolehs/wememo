@@ -22,6 +22,7 @@ const coversViewport = $('#covers-viewport');
 const coversRail = $('#covers-rail');
 const coversCount = $('#covers-count');
 const coversToggle = $('#covers-toggle');
+const themeToggle = $('#theme-toggle');
 const coversPrev = $('#covers-prev');
 const coversNext = $('#covers-next');
 const menuToggle = $('#menu-toggle');
@@ -736,6 +737,14 @@ function onPointerMove(e) {
 
 $$('.top-link').forEach((btn) => {
   btn.addEventListener('click', () => openInfo(btn.dataset.open));
+});
+
+themeToggle?.addEventListener('click', () => {
+  if (!room) return;
+  const next = room.getTimeMode() === 'malam' ? 'siang' : 'malam';
+  room.setTimeMode(next);
+  themeToggle.setAttribute('aria-pressed', String(next === 'siang'));
+  themeToggle.setAttribute('title', next === 'siang' ? 'Mode Siang (klik untuk Malam)' : 'Mode Malam (klik untuk Siang)');
 });
 
 coversToggle.addEventListener('click', () => {

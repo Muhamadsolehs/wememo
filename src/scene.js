@@ -1010,7 +1010,7 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const currentTimeMode = getJavaTimeMode();
+  let currentTimeMode = getJavaTimeMode();
   const timeCfg = TIME_MODES[currentTimeMode];
 
   const scene = new THREE.Scene();
@@ -2381,6 +2381,23 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   }
   renderer.setAnimationLoop(tick);
 
+  function setTimeMode(nextMode) {
+    if (!TIME_MODES[nextMode] || nextMode === currentTimeMode) return;
+    currentTimeMode = nextMode;
+    const cfg = TIME_MODES[nextMode];
+    scene.background = new THREE.Color(cfg.bg);
+    scene.fog = new THREE.FogExp2(cfg.fog, 0.012);
+    glassMat.map?.dispose?.();
+    glassMat.map = makeWindowTexture(nextMode);
+    glassMat.needsUpdate = true;
+    moonLight.color.setHex(cfg.windowColor);
+    gsap.to(moonLight, { intensity: cfg.windowIntensity, duration: 0.6, ease: 'power2.out', overwrite: 'auto' });
+    hemi.color.setHex(cfg.hemiSky);
+    hemi.groundColor.setHex(cfg.hemiGround);
+    gsap.to(hemi, { intensity: cfg.hemiIntensity, duration: 0.6, ease: 'power2.out', overwrite: 'auto' });
+    gsap.to(ambient, { intensity: cfg.ambientIntensity, duration: 0.6, ease: 'power2.out', overwrite: 'auto' });
+  }
+
   return {
     openBook,
     closeBook,
@@ -2388,6 +2405,8 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     closeAbout,
     openContact,
     closeContact,
+    setTimeMode,
+    getTimeMode: () => currentTimeMode,
     setEnabled,
     enter,
     get activeIndex() {
