@@ -461,7 +461,8 @@ function buildBookSpreads(exp) {
     ['21', exp.title, 'Chapter X · Variations', 'Small changes in mass, friction, or timing can turn one study into a family of related moods.', ['Pair it with softer damping for a calmer tempo.', 'Reduce travel distance on smaller screens.', 'Combine with subtle light cues for feedback.'], exp.made, exp.built],
     ['23', exp.title, 'Chapter XI · Colophon', 'Return to the shelf anytime, or flip back through these notes while playing with the live sample beside them.', ['Use the arrows below or Left/Right keys.', 'Press Esc to put the book back.', 'Thanks for reading this volume.'], exp.made, exp.built],
   ];
-  return chapters.map(([page, title, subtitle, body, how, made, built]) => ({
+  const maxChapters = exp.id === 'overhear' ? 6 : chapters.length;
+  const spreads = chapters.slice(0, maxChapters + 1).map(([page, title, subtitle, body, how, made, built]) => ({
     page,
     title,
     subtitle,
@@ -470,6 +471,19 @@ function buildBookSpreads(exp) {
     made,
     built,
   }));
+  if (exp.id === 'overhear') {
+    const last = chapters[chapters.length - 1];
+    spreads.push({
+      page: '15',
+      title: last[1],
+      subtitle: last[2],
+      body: last[3],
+      how: last[4],
+      made: last[5],
+      built: last[6],
+    });
+  }
+  return spreads;
 }
 
 function updateSpreadNav() {
