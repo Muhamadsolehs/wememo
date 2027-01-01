@@ -445,64 +445,31 @@ function mountExtraDemo(root, exp) {
 }
 
 function buildBookSpreads(exp) {
-  const num = exp.num || '—';
-  const accent = exp.color === '#3b342d' || exp.color === '#292623' || exp.color === '#2f3149' ? '#8d6f4e' : exp.color;
-  const howItems = (exp.how || []).map((line, i) => `<li><span>0${i + 1}</span>${line}</li>`).join('');
+  const num = exp.num || '01';
+  const baseHow = exp.how || [];
   const chapters = [
-    ['Chapter I · The Idea', exp.subtitle, exp.body, exp.made, 'How It Responds', howItems],
-    ['Chapter II · Feel & Rhythm', 'Weight, timing, and pause.', 'Good interactions rarely shout. They answer just quickly enough to feel alive, then settle back without lingering in your way.', 'Alternate slow gestures with quick flicks on pages 01–02.', 'Field Study', null],
-    ['Chapter III · Build Notes', exp.built, 'Kept self-contained so it can live on a single shelf without external dependencies or state leaking between books.', 'Every study can be reopened, reset, and explored freely.', 'Where It Fits', `<li><span>01</span>Small editorial moments where curiosity is rewarded.</li><li><span>02</span>Quiet transitions that preserve spatial continuity.</li><li><span>03</span>Tactile controls that invite a second look.</li>`],
-    ['Chapter IV · Gestures', 'Input as conversation.', 'A pointer moving across glass is a blunt tool. Careful velocity sampling and damping turn raw coordinates into something closer to touch.', 'Observe how direction and speed shape the response.', 'Input Notes', `<li><span>01</span>Pointer down captures intent without lag.</li><li><span>02</span>Move samples velocity continuously.</li><li><span>03</span>Release hands control back to inertia.</li>`],
-    ['Chapter V · Boundaries', 'Edges that feel soft.', 'Hard stops break illusion. Letting objects slow as they approach a boundary keeps motion grounded inside the frame.', 'Nothing snaps rigidly when it can settle gently.', 'Edge Study', `<li><span>01</span>Measure distance from the visible margin.</li><li><span>02</span>Attenuate energy before contact.</li><li><span>03</span>Return cleanly without nervous jitter.</li>`],
-    ['Chapter VI · Silence', 'What happens at rest.', 'Between interactions, the page should breathe. A good sketch knows how to become still again and yield attention to the reader.', 'Stillness makes the next movement feel intentional.', 'Rest State', null],
-    ['Chapter VII · Craft', 'Tuning by hand.', 'No single easing curve works for everything. Curves are adjusted frame by frame until the start, middle, and settle all agree.', exp.built, 'Tuning Notes', `<li><span>01</span>Trim durations that feel sluggish.</li><li><span>02</span>Avoid overshoots that distract from the content.</li><li><span>03</span>Test both mouse and touch rhythm.</li>`],
-    ['Chapter VIII · Contrast', 'Clarity in low light.', 'Warm paper on a dark room creates natural hierarchy. Only the focal element asks for your eye; the rest stays calm.', 'Soft shadows anchor floating elements in space.', 'Light & Tone', `<li><span>01</span>Keep primary copy high contrast and unhurried.</li><li><span>02</span>Let supporting metadata step back quietly.</li><li><span>03</span>Use a single accent sparingly.</li>`],
-    ['Chapter IX · Scale', 'Small screens, large screens.', 'Proportional spacing ensures the study feels balanced on a wide desktop monitor and a handheld phone alike.', 'Margins scale fluidly with the spread width.', 'Layout Notes', `<li><span>01</span>Maintain comfortable reading line lengths.</li><li><span>02</span>Preserve generous vertical breathing room.</li><li><span>03</span>Keep interactive targets easy to reach.</li>`],
-    ['Chapter X · Variations', 'Things to try next.', 'Small changes in mass, friction, or timing can turn one study into a family of related moods.', 'Fork the sketch in your mind before writing a line.', 'Experiments', `<li><span>01</span>Pair it with softer damping for a calmer tempo.</li><li><span>02</span>Reduce travel distance on smaller touch screens.</li><li><span>03</span>Combine with subtle light cues for feedback.</li>`],
+    [num, exp.title, exp.subtitle, exp.body, baseHow, exp.made, exp.built],
+    ['03', exp.title, 'Chapter I · The Idea', exp.body, baseHow, exp.made, exp.built],
+    ['05', exp.title, 'Chapter II · Feel & Rhythm', 'Good interactions rarely shout. They answer just quickly enough to feel alive, then settle back without lingering in your way.', ['Alternate slow gestures with quick flicks.', 'Notice how the motion settles at rest.', 'Compare the rhythm across different speeds.'], exp.made, exp.built],
+    ['07', exp.title, 'Chapter III · Build Notes', 'Kept self-contained so it can live on a single shelf without external dependencies or state leaking between books.', ['Every study can be reopened and reset.', 'Nothing saves or leaves this room.', 'Play with the sample beside these notes.'], exp.made, exp.built],
+    ['09', exp.title, 'Chapter IV · Gestures', 'A pointer moving across glass is a blunt tool. Careful velocity sampling and damping turn raw coordinates into something closer to touch.', ['Pointer down captures intent without lag.', 'Move samples velocity continuously.', 'Release hands control back to inertia.'], exp.made, exp.built],
+    ['11', exp.title, 'Chapter V · Boundaries', 'Hard stops break illusion. Letting objects slow as they approach a boundary keeps motion grounded inside the frame.', ['Measure distance from the visible margin.', 'Attenuate energy before contact.', 'Return cleanly without nervous jitter.'], exp.made, exp.built],
+    ['13', exp.title, 'Chapter VI · Silence', 'Between interactions, the page should breathe. A good sketch knows how to become still again and yield attention to the reader.', ['Stop moving and watch the calm state.', 'Stillness makes the next gesture intentional.', 'Take your time with the demo on the right.'], exp.made, exp.built],
+    ['15', exp.title, 'Chapter VII · Craft', 'No single easing curve works for everything. Curves are adjusted frame by frame until the start, middle, and settle all agree.', ['Trim durations that feel sluggish.', 'Avoid overshoots that distract.', 'Test both mouse and touch rhythm.'], exp.made, exp.built],
+    ['17', exp.title, 'Chapter VIII · Contrast', 'Warm paper on a dark room creates natural hierarchy. Only the focal element asks for your eye; the rest stays calm.', ['Keep primary copy high contrast.', 'Let supporting notes step back quietly.', 'Use a single accent sparingly.'], exp.made, exp.built],
+    ['19', exp.title, 'Chapter IX · Scale', 'Proportional spacing ensures the study feels balanced on a wide desktop monitor and a handheld phone alike.', ['Maintain comfortable reading line lengths.', 'Preserve generous vertical breathing room.', 'Keep interactive targets easy to reach.'], exp.made, exp.built],
+    ['21', exp.title, 'Chapter X · Variations', 'Small changes in mass, friction, or timing can turn one study into a family of related moods.', ['Pair it with softer damping for a calmer tempo.', 'Reduce travel distance on smaller screens.', 'Combine with subtle light cues for feedback.'], exp.made, exp.built],
+    ['23', exp.title, 'Chapter XI · Colophon', 'Return to the shelf anytime, or flip back through these notes while playing with the live sample beside them.', ['Use the arrows below or Left/Right keys.', 'Press Esc to put the book back.', 'Thanks for reading this volume.'], exp.made, exp.built],
   ];
-
-  const spreads = [null]; // Spread 0 (pages 01–02): original notes + live demo
-  chapters.forEach(([kicker, heading, p1, p2, rightLabel, listHtml], idx) => {
-    const lp = pad2(idx * 2 + 3);
-    const rp = pad2(idx * 2 + 4);
-    const rightBody = listHtml
-      ? `<div class="extra-body"><p class="extra-kicker">${rightLabel}</p><ul class="extra-list">${listHtml}</ul></div>`
-      : `<div class="extra-body extra-center"><span class="extra-monogram" style="color:${accent}">${num}</span><p class="extra-quote">“${exp.title} is most noticeable the moment it stops.”</p></div>`;
-    spreads.push({
-      left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">${lp}</span></header>
-        <div class="extra-body">
-          <p class="extra-kicker">${kicker}</p>
-          <h3>${heading}</h3>
-          <p>${p1}</p>
-          <p class="extra-note">${p2}</p>
-        </div>
-        <footer class="page-foot"><span>Interaction Library</span><span>Page ${lp}</span></footer>`,
-      right: `<header class="page-head"><span class="page-brand">${rightLabel}</span><span class="page-num">${rp}</span></header>
-        ${rightBody}
-        <footer class="page-foot"><span>Book ${num}</span><span>Page ${rp}</span></footer>`,
-    });
-  });
-
-  // Spread 11 (pages 23–24): Closing Notes & Colophon
-  spreads.push({
-    left: `<header class="page-head"><span class="page-brand">${exp.title}</span><span class="page-num">23</span></header>
-      <div class="extra-body">
-        <p class="extra-kicker">Chapter XI · Closing</p>
-        <h3>Return to the shelf.</h3>
-        <p>Flip back to pages 01–02 anytime to try the live sample again, or press Esc to return this volume to its place under the lamp.</p>
-      </div>
-      <footer class="page-foot"><span>Interaction Library</span><span>Page 23</span></footer>`,
-    right: `<header class="page-head"><span class="page-brand">Colophon</span><span class="page-num">24</span></header>
-      <div class="extra-body extra-center">
-        <p class="extra-kicker">End of Book ${num}</p>
-        <h3 style="margin-top:8px">${exp.title}</h3>
-        <p style="max-width:240px;margin-top:10px">${exp.made}</p>
-        <p class="extra-note" style="margin-top:22px">${exp.built}</p>
-      </div>
-      <footer class="page-foot"><span>Interaction Library</span><span>Page 24</span></footer>`,
-  });
-
-  return spreads;
+  return chapters.map(([page, title, subtitle, body, how, made, built]) => ({
+    page,
+    title,
+    subtitle,
+    body,
+    how,
+    made,
+    built,
+  }));
 }
 
 function updateSpreadNav() {
@@ -518,27 +485,27 @@ function setSpreadPage(nextIndex, animate = true) {
   const clamped = clamp(nextIndex, 0, Math.max(0, currentSpreads.length - 1));
   spreadIndex = clamped;
   const data = currentSpreads[clamped];
+  extraSpread.hidden = true;
+  if (!data) return;
+
   const apply = () => {
-    if (!data) {
-      extraSpread.hidden = true;
-      extraLeft.innerHTML = '';
-      extraRight.innerHTML = '';
-    } else {
-      extraLeft.innerHTML = data.left;
-      extraRight.innerHTML = data.right;
-      extraSpread.hidden = false;
-    }
+    pageNum.textContent = clamped === 0 ? data.page : pad2(clamped * 2 + 1);
+    detailTitle.textContent = data.title;
+    detailSub.textContent = data.subtitle;
+    detailBody.textContent = data.body;
+    detailMade.textContent = data.made;
+    detailBuilt.textContent = data.built;
+    pageHow.innerHTML = data.how.map((line) => `<p>${line}</p>`).join('');
     updateSpreadNav();
   };
+
   if (!animate) {
     apply();
     return;
   }
-  gsap.killTweensOf(extraSpread);
+  gsap.killTweensOf(pageLeft);
   apply();
-  if (data) {
-    gsap.fromTo(extraSpread, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.28, ease: 'power2.out' });
-  }
+  gsap.fromTo(pageLeft, { opacity: 0.72, y: 4 }, { opacity: 1, y: 0, duration: 0.24, ease: 'power2.out' });
 }
 
 function fillDetail(index) {
