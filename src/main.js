@@ -242,8 +242,14 @@ function openAbout() {
     return;
   }
   if (mode === 'desk') {
-    if (deskView === 'about') closeAbout();
-    else closeAbout(() => openAbout());
+    if (deskView === 'about') {
+      closeAbout();
+    } else {
+      deskView = 'about';
+      document.body.classList.add('desk-open');
+      document.body.classList.remove('contact-open');
+      room.openAbout();
+    }
     return;
   }
   if (mode === 'desk-closing' || mode === 'detail' || mode === 'opening' || mode === 'closing' || mode === 'loading') return;
@@ -267,8 +273,14 @@ function openContact() {
     return;
   }
   if (mode === 'desk') {
-    if (deskView === 'contact') closeAbout();
-    else closeAbout(() => openContact());
+    if (deskView === 'contact') {
+      closeAbout();
+    } else {
+      deskView = 'contact';
+      document.body.classList.add('contact-open');
+      document.body.classList.remove('desk-open');
+      room.openContact();
+    }
     return;
   }
   if (mode === 'desk-closing' || mode === 'detail' || mode === 'opening' || mode === 'closing' || mode === 'loading') return;

@@ -2090,53 +2090,80 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   }
 
   function openAbout() {
-    if (deskState !== 'off') return;
+    if (deskState === 'closing') return;
+    if (deskState === 'on' && deskMode === 'about') return;
+    const wasContact = deskState !== 'off' && deskMode === 'contact';
     deskMode = 'about';
     deskState = 'opening';
     canvas.style.cursor = 'pointer';
     const pose = deskPose();
-    if (deskTimeline) deskTimeline.kill();
-    gsap.killTweensOf(camera.position);
-    gsap.killTweensOf(lookTarget);
-    deskTimeline = gsap
-      .timeline({
-        onComplete: () => {
-          deskTimeline = null;
-          deskState = 'on';
-          setPose(deskPose());
-        },
-      })
-      .to(camera.position, { x: pose.pos.x, y: pose.pos.y, z: pose.pos.z, duration: 1.6, ease: 'power3.inOut' }, 0)
-      .to(lookTarget, { x: pose.target.x, y: pose.target.y, z: pose.target.z, duration: 1.6, ease: 'power3.inOut' }, 0)
-      .fromTo(deskLight, { intensity: DESK_LIGHT_BASE }, { intensity: DESK_LIGHT_I, duration: 1.3, ease: 'power2.out' }, 0.25);
-  }
-
-  function openContact() {
-    if (deskState !== 'off') return;
-    deskMode = 'contact';
-    deskState = 'opening';
-    canvas.style.cursor = 'pointer';
-    const { pos, target, cardTarget } = postcardPose();
-    if (deskTimeline) deskTimeline.kill();
+    if (deskTimeline) {
+      deskTimeline.kill();
+      deskTimeline = null;
+    }
     gsap.killTweensOf(camera.position);
     gsap.killTweensOf(lookTarget);
     gsap.killTweensOf(cardGroup.position);
     gsap.killTweensOf(cardGroup.rotation);
     gsap.killTweensOf(cardGroup.scale);
+    gsap.killTweensOf(deskLight);
+    gsap.killTweensOf(nookLight);
+    const dur = 1.05;
     deskTimeline = gsap
       .timeline({
         onComplete: () => {
           deskTimeline = null;
           deskState = 'on';
-          setPose({ pos, target });
         },
       })
-      .to(camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: 1.25, ease: 'power3.inOut' }, 0)
-      .to(lookTarget, { x: target.x, y: target.y, z: target.z, duration: 1.25, ease: 'power3.inOut' }, 0)
-      .to(cardGroup.position, { x: cardTarget.x, y: cardTarget.y, z: cardTarget.z, duration: 1.15, ease: 'power3.out' }, 0.12)
-      .to(cardGroup.rotation, { x: 0, y: Math.PI, z: 0, duration: 1.1, ease: 'power3.inOut' }, 0.2)
-      .to(cardGroup.scale, { x: cardTarget.scale, y: cardTarget.scale, z: cardTarget.scale, duration: 1.15, ease: 'power3.out' }, 0.12)
-      .to(nookLight, { intensity: 28, duration: 1.0, ease: 'power2.out' }, 0.1);
+      .to(camera.position, { x: pose.pos.x, y: pose.pos.y, z: pose.pos.z, duration: dur, ease: 'power2.inOut' }, 0)
+      .to(lookTarget, { x: pose.target.x, y: pose.target.y, z: pose.target.z, duration: dur, ease: 'power2.inOut' }, 0)
+      .to(deskLight, { intensity: DESK_LIGHT_I, duration: dur * 0.85, ease: 'power2.out' }, 0.05);
+    if (wasContact) {
+      deskTimeline
+        .to(cardGroup.rotation, { x: cardBase.rotX, y: cardBase.rotY, z: cardBase.rotZ, duration: 0.85, ease: 'power2.inOut' }, 0)
+        .to(cardGroup.position, { x: cardBase.x, y: cardBase.y, z: cardBase.z, duration: 0.9, ease: 'power2.inOut' }, 0)
+        .to(cardGroup.scale, { x: 1, y: 1, z: 1, duration: 0.9, ease: 'power2.inOut' }, 0)
+        .to(nookLight, { intensity: lampOn ? 16 : 0.8, duration: 0.75, ease: 'power2.inOut' }, 0);
+    }
+  }
+
+  function openContact() {
+    if (deskState === 'closing') return;
+    if (deskState === 'on' && deskMode === 'contact') return;
+    const wasAbout = deskState !== 'off' && deskMode === 'about';
+    deskMode = 'contact';
+    deskState = 'opening';
+    canvas.style.cursor = 'pointer';
+    const { pos, target, cardTarget } = postcardPose();
+    if (deskTimeline) {
+      deskTimeline.kill();
+      deskTimeline = null;
+    }
+    gsap.killTweensOf(camera.position);
+    gsap.killTweensOf(lookTarget);
+    gsap.killTweensOf(cardGroup.position);
+    gsap.killTweensOf(cardGroup.rotation);
+    gsap.killTweensOf(cardGroup.scale);
+    gsap.killTweensOf(deskLight);
+    gsap.killTweensOf(nookLight);
+    const dur = 1.05;
+    deskTimeline = gsap
+      .timeline({
+        onComplete: () => {
+          deskTimeline = null;
+          deskState = 'on';
+        },
+      })
+      .to(camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: dur, ease: 'power2.inOut' }, 0)
+      .to(lookTarget, { x: target.x, y: target.y, z: target.z, duration: dur, ease: 'power2.inOut' }, 0)
+      .to(cardGroup.position, { x: cardTarget.x, y: cardTarget.y, z: cardTarget.z, duration: dur, ease: 'power2.inOut' }, 0)
+      .to(cardGroup.rotation, { x: 0, y: Math.PI, z: 0, duration: dur * 0.95, ease: 'power2.inOut' }, 0.04)
+      .to(cardGroup.scale, { x: cardTarget.scale, y: cardTarget.scale, z: cardTarget.scale, duration: dur, ease: 'power2.inOut' }, 0)
+      .to(nookLight, { intensity: lampOn ? 28 : 12, duration: dur * 0.85, ease: 'power2.out' }, 0.05);
+    if (wasAbout) {
+      deskTimeline.to(deskLight, { intensity: DESK_LIGHT_BASE, duration: 0.65, ease: 'power2.inOut' }, 0);
+    }
   }
 
   function closeAbout(onClosed) {
@@ -2147,7 +2174,7 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     if (deskState === 'closing') return;
     deskState = 'closing';
     const wasContact = deskMode === 'contact';
-    const pose = overviewPose();
+    const pose = overviewPose(zoomFactor);
     if (deskTimeline) {
       deskTimeline.kill();
       deskTimeline = null;
@@ -2157,27 +2184,29 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     gsap.killTweensOf(cardGroup.position);
     gsap.killTweensOf(cardGroup.rotation);
     gsap.killTweensOf(cardGroup.scale);
+    gsap.killTweensOf(deskLight);
+    gsap.killTweensOf(nookLight);
+    const dur = 0.95;
     deskTimeline = gsap
       .timeline({
         onComplete: () => {
           deskTimeline = null;
           deskState = 'off';
           deskMode = 'about';
-          setPose(overviewPose());
           canvas.style.cursor = enabled ? 'default' : 'auto';
           if (onClosed) onClosed();
         },
       })
-      .to(camera.position, { x: pose.pos.x, y: pose.pos.y, z: pose.pos.z, duration: 1.15, ease: 'power3.inOut' }, 0)
-      .to(lookTarget, { x: pose.target.x, y: pose.target.y, z: pose.target.z, duration: 1.15, ease: 'power3.inOut' }, 0);
+      .to(camera.position, { x: pose.pos.x, y: pose.pos.y, z: pose.pos.z, duration: dur, ease: 'power2.inOut' }, 0)
+      .to(lookTarget, { x: pose.target.x, y: pose.target.y, z: pose.target.z, duration: dur, ease: 'power2.inOut' }, 0);
     if (wasContact) {
       deskTimeline
-        .to(cardGroup.rotation, { x: cardBase.rotX, y: cardBase.rotY, z: cardBase.rotZ, duration: 0.85, ease: 'power3.inOut' }, 0)
-        .to(cardGroup.position, { x: cardBase.x, y: cardBase.y, z: cardBase.z, duration: 0.95, ease: 'power3.inOut' }, 0.06)
-        .to(cardGroup.scale, { x: 1, y: 1, z: 1, duration: 0.9, ease: 'power3.inOut' }, 0)
-        .to(nookLight, { intensity: 16, duration: 0.7, ease: 'power2.in' }, 0);
+        .to(cardGroup.rotation, { x: cardBase.rotX, y: cardBase.rotY, z: cardBase.rotZ, duration: dur * 0.88, ease: 'power2.inOut' }, 0)
+        .to(cardGroup.position, { x: cardBase.x, y: cardBase.y, z: cardBase.z, duration: dur * 0.92, ease: 'power2.inOut' }, 0)
+        .to(cardGroup.scale, { x: 1, y: 1, z: 1, duration: dur * 0.92, ease: 'power2.inOut' }, 0)
+        .to(nookLight, { intensity: lampOn ? 16 : 0.8, duration: 0.7, ease: 'power2.inOut' }, 0);
     } else {
-      deskTimeline.to(deskLight, { intensity: DESK_LIGHT_BASE, duration: 0.6, ease: 'power2.in' }, 0);
+      deskTimeline.to(deskLight, { intensity: DESK_LIGHT_BASE, duration: 0.65, ease: 'power2.inOut' }, 0);
     }
   }
 
