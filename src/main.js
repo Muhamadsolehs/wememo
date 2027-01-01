@@ -46,6 +46,7 @@ let mode = 'loading'; // loading | shelf | covers | opening | detail | closing |
 let detailIndex = -1;
 let destroyDemo = null;
 let currentInfo = null;
+let deskView = null; // null | 'about' | 'contact'
 let menuOpen = false;
 let menuCloseTimer = 0;
 let lastFocus = null;
@@ -185,6 +186,10 @@ function openInfo(id) {
     openAbout();
     return;
   }
+  if (id === 'contact' && room) {
+    openContact();
+    return;
+  }
   if (mode === 'desk') {
     closeAbout(() => openInfo(id));
     return;
@@ -237,7 +242,8 @@ function openAbout() {
     return;
   }
   if (mode === 'desk') {
-    closeAbout();
+    if (deskView === 'about') closeAbout();
+    else closeAbout(() => openAbout());
     return;
   }
   if (mode === 'desk-closing' || mode === 'detail' || mode === 'opening' || mode === 'closing' || mode === 'loading') return;
@@ -246,11 +252,38 @@ function openAbout() {
   if (currentInfo) closeInfo();
   lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   currentInfo = null;
+  deskView = 'about';
   mode = 'desk';
   document.body.classList.add('desk-open');
+  document.body.classList.remove('contact-open');
   room.setEnabled(false);
   if (hoverLabel) hoverLabel.classList.remove('is-visible');
   room.openAbout();
+}
+
+function openContact() {
+  if (!room) {
+    openInfo('contact');
+    return;
+  }
+  if (mode === 'desk') {
+    if (deskView === 'contact') closeAbout();
+    else closeAbout(() => openContact());
+    return;
+  }
+  if (mode === 'desk-closing' || mode === 'detail' || mode === 'opening' || mode === 'closing' || mode === 'loading') return;
+  closeMenu();
+  if (mode === 'covers') hideCovers();
+  if (currentInfo) closeInfo();
+  lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  currentInfo = null;
+  deskView = 'contact';
+  mode = 'desk';
+  document.body.classList.add('contact-open');
+  document.body.classList.remove('desk-open');
+  room.setEnabled(false);
+  if (hoverLabel) hoverLabel.classList.remove('is-visible');
+  room.openContact();
 }
 
 function closeAbout(after) {
@@ -258,7 +291,9 @@ function closeAbout(after) {
   mode = 'desk-closing';
   room.closeAbout(() => {
     mode = 'shelf';
+    deskView = null;
     document.body.classList.remove('desk-open');
+    document.body.classList.remove('contact-open');
     room?.setEnabled(true);
     if (lastFocus && typeof lastFocus.focus === 'function') {
       try {

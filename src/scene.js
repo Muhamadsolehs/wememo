@@ -28,6 +28,16 @@ const ABOUT_COPY = {
   hint: 'Click anywhere, or press Esc, to put this note back.',
 };
 
+const CONTACT_COPY = {
+  titleBold: 'Contact',
+  titleLight: 'Library',
+  lead: 'Found a bug, or want to share an interaction that belongs on the shelf? Write a short note and say hello.',
+  email: 'hello@interactionlibrary.studio',
+  note: 'Replies are slow, but they do arrive.',
+  copy: 'Copyright © 2026 Interaction Library. All rights reserved.',
+  hint: 'Click anywhere, or press Esc, to return.',
+};
+
 function rng(seed = 1) {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -737,6 +747,194 @@ function makeAboutTexture(variant = 'wide') {
 }
 
 /* ------------------------------------------------------------------ */
+/* The Contact floor mat below the bookcase                           */
+/* ------------------------------------------------------------------ */
+
+function makePlankFloorTexture() {
+  const [c, ctx] = makeCanvas(1024, 1024);
+  ctx.fillStyle = '#241810';
+  ctx.fillRect(0, 0, 1024, 1024);
+  const r = rng(91);
+  const rows = 8;
+  const rowH = 1024 / rows;
+
+  for (let row = 0; row < rows; row++) {
+    const y0 = row * rowH;
+    const tone = (r() - 0.5) * 14;
+    ctx.fillStyle = `rgb(${Math.round(42 + tone)}, ${Math.round(28 + tone * 0.7)}, ${Math.round(18 + tone * 0.5)})`;
+    ctx.fillRect(0, y0, 1024, rowH);
+
+    // horizontal wood grain lines
+    for (let i = 0; i < 38; i++) {
+      const gy = y0 + r() * rowH;
+      ctx.strokeStyle = r() > 0.4 ? `rgba(12, 7, 4, ${0.09 + r() * 0.14})` : `rgba(130, 88, 56, ${0.04 + r() * 0.08})`;
+      ctx.lineWidth = 0.8 + r() * 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.bezierCurveTo(320, gy + (r() - 0.5) * 6, 700, gy + (r() - 0.5) * 6, 1024, gy);
+      ctx.stroke();
+    }
+
+    // plank seam
+    ctx.fillStyle = 'rgba(8, 4, 2, 0.72)';
+    ctx.fillRect(0, y0, 1024, 4);
+    ctx.fillStyle = 'rgba(130, 88, 54, 0.1)';
+    ctx.fillRect(0, y0 + 4, 1024, 2);
+
+    // staggered vertical butt joint
+    const jointX = Math.floor(((row * 347 + 160) % 860) + 80);
+    ctx.fillStyle = 'rgba(8, 4, 2, 0.65)';
+    ctx.fillRect(jointX, y0, 3, rowH);
+  }
+
+  const t = canvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 2);
+  t.anisotropy = 8;
+  return t;
+}
+
+function makeContactMatTexture(variant = 'wide') {
+  const tall = variant === 'tall';
+  const W = tall ? 1200 : 2048;
+  const H = tall ? 1560 : 1120;
+  const [c, ctx] = makeCanvas(W, H);
+
+  // dark warm charcoal-brown woven rug base
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#443934');
+  bg.addColorStop(0.28, '#3f342f');
+  bg.addColorStop(0.68, '#392f2b');
+  bg.addColorStop(1, '#312824');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // subtle soft warm wash from above (lamp light spilling onto floor)
+  const wash = ctx.createRadialGradient(W * 0.5, H * 0.16, 40, W * 0.5, H * 0.42, W * 0.68);
+  wash.addColorStop(0, 'rgba(218, 178, 138, 0.14)');
+  wash.addColorStop(0.45, 'rgba(180, 142, 112, 0.05)');
+  wash.addColorStop(1, 'rgba(16, 12, 10, 0.18)');
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, W, H);
+
+  // subtle horizontal brushed bands like the woven rug in the room
+  const band = ctx.createLinearGradient(0, H * 0.58, 0, H * 0.72);
+  band.addColorStop(0, 'rgba(255, 232, 208, 0)');
+  band.addColorStop(0.5, 'rgba(255, 232, 208, 0.045)');
+  band.addColorStop(1, 'rgba(255, 232, 208, 0)');
+  ctx.fillStyle = band;
+  ctx.fillRect(0, H * 0.58, W, H * 0.14);
+
+  // fine felt / stone speckle grain
+  const r = rng(tall ? 53 : 47);
+  const specks = tall ? 4200 : 7200;
+  for (let i = 0; i < specks; i++) {
+    const x = r() * W;
+    const y = r() * H;
+    const light = r() > 0.48;
+    ctx.fillStyle = light ? `rgba(235, 215, 195, ${0.015 + r() * 0.045})` : `rgba(12, 8, 6, ${0.02 + r() * 0.05})`;
+    ctx.fillRect(x, y, 1 + r() * 2.5, 1 + r() * 1.8);
+  }
+  // subtle edge shading
+  ctx.strokeStyle = 'rgba(18, 12, 9, 0.45)';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, W - 10, H - 10);
+
+  // thin warm gold inner border rectangle
+  const pad = tall ? 52 : 56;
+  ctx.strokeStyle = 'rgba(202, 168, 130, 0.62)';
+  ctx.lineWidth = tall ? 5 : 4.5;
+  ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
+
+  // typography
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  const titleColor = 'rgba(235, 224, 210, 0.72)';
+  const leadColor = 'rgba(222, 210, 196, 0.62)';
+  const mutedColor = 'rgba(208, 194, 178, 0.4)';
+  const goldColor = 'rgba(226, 192, 148, 0.86)';
+
+  if (!tall) {
+    const M = 186;
+    const CW = W - M * 2 - 260;
+
+    // Two-weight title: bold first word + regular second word
+    ctx.font = `700 108px ${FONT}`;
+    ctx.letterSpacing = '-2.5px';
+    ctx.fillStyle = 'rgba(238, 226, 212, 0.78)';
+    ctx.fillText(CONTACT_COPY.titleBold, M, 286);
+    const wBold = ctx.measureText(`${CONTACT_COPY.titleBold} `).width;
+    ctx.font = `300 108px ${FONT}`;
+    ctx.fillStyle = titleColor;
+    ctx.fillText(CONTACT_COPY.titleLight, M + wBold, 286);
+
+    // lead paragraph
+    ctx.letterSpacing = '0px';
+    ctx.font = `400 44px ${FONT}`;
+    ctx.fillStyle = leadColor;
+    const leadEnd = drawCopy(ctx, wrapCopy(ctx, CONTACT_COPY.lead, CW), M, 400, 68);
+
+    // email line
+    const ey = leadEnd + 82;
+    ctx.font = `500 50px ${FONT}`;
+    ctx.fillStyle = goldColor;
+    const emailLabel = `${CONTACT_COPY.email}  →`;
+    ctx.fillText(emailLabel, M, ey);
+    const ew = ctx.measureText(CONTACT_COPY.email).width;
+    ctx.fillStyle = 'rgba(226, 192, 148, 0.35)';
+    ctx.fillRect(M, ey + 14, ew, 2.5);
+
+    // footer note + copyright + subtle return hint
+    ctx.font = `400 28px ${FONT}`;
+    ctx.fillStyle = mutedColor;
+    ctx.fillText(CONTACT_COPY.note, M, H - 208);
+    ctx.fillText(CONTACT_COPY.copy, M, H - 154);
+
+    ctx.textAlign = 'right';
+    ctx.font = `500 26px ${FONT}`;
+    ctx.fillStyle = 'rgba(218, 186, 148, 0.56)';
+    ctx.fillText(CONTACT_COPY.hint, W - pad - 68, H - 154);
+    ctx.textAlign = 'left';
+  } else {
+    const M = 112;
+    const CW = W - M * 2;
+
+    ctx.font = `700 104px ${FONT}`;
+    ctx.letterSpacing = '-2px';
+    ctx.fillStyle = 'rgba(238, 226, 212, 0.78)';
+    ctx.fillText(CONTACT_COPY.titleBold, M, 286);
+    ctx.font = `300 96px ${FONT}`;
+    ctx.fillStyle = titleColor;
+    ctx.fillText(CONTACT_COPY.titleLight, M, 392);
+
+    ctx.letterSpacing = '0px';
+    ctx.font = `400 46px ${FONT}`;
+    ctx.fillStyle = leadColor;
+    const leadEnd = drawCopy(ctx, wrapCopy(ctx, CONTACT_COPY.lead, CW), M, 520, 68);
+
+    const ey = leadEnd + 92;
+    ctx.font = `500 42px ${FONT}`;
+    ctx.fillStyle = goldColor;
+    ctx.fillText(CONTACT_COPY.email, M, ey);
+    const ew = ctx.measureText(CONTACT_COPY.email).width;
+    ctx.fillStyle = 'rgba(226, 192, 148, 0.35)';
+    ctx.fillRect(M, ey + 14, ew, 2.5);
+
+    ctx.font = `400 30px ${FONT}`;
+    ctx.fillStyle = mutedColor;
+    ctx.fillText(CONTACT_COPY.note, M, H - 250);
+    ctx.fillText(CONTACT_COPY.copy, M, H - 196);
+    ctx.font = `500 28px ${FONT}`;
+    ctx.fillStyle = 'rgba(218, 186, 148, 0.56)';
+    ctx.fillText(CONTACT_COPY.hint, M, H - 134);
+  }
+
+  const tex = canvasTexture(c);
+  tex.anisotropy = 16;
+  return tex;
+}
+
+/* ------------------------------------------------------------------ */
 /* Scene                                                               */
 /* ------------------------------------------------------------------ */
 
@@ -1406,6 +1604,54 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   deskLight.position.set(DESK_CX + 0.9, -1.9, 3.5);
   world.add(deskLight);
 
+  /* ---------------- contact floor mat below the bookcase ---------------- */
+  const contactGroup = new THREE.Group();
+  contactGroup.visible = false;
+  world.add(contactGroup);
+
+  const floorPlankMat = new THREE.MeshStandardMaterial({
+    map: makePlankFloorTexture(),
+    color: '#c9a68a',
+    roughness: 0.72,
+    metalness: 0.03,
+    transparent: true,
+    opacity: 0,
+  });
+  const floorPlanks = new THREE.Mesh(new THREE.PlaneGeometry(18.5, 6.2), floorPlankMat);
+  floorPlanks.rotation.x = -Math.PI / 2;
+  floorPlanks.position.set(DESK_CX, DESK_TOP + 0.008, 2.35);
+  floorPlanks.receiveShadow = true;
+  contactGroup.add(floorPlanks);
+
+  const contactWide = makeContactMatTexture('wide');
+  const contactTall = makeContactMatTexture('tall');
+
+  const contactShadowMat = new THREE.MeshBasicMaterial({
+    map: makeShadowTexture(0.75),
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), contactShadowMat);
+  contactShadow.rotation.x = -Math.PI / 2;
+  contactShadow.renderOrder = 2;
+  contactGroup.add(contactShadow);
+
+  const contactMatSurface = new THREE.MeshStandardMaterial({
+    map: contactWide,
+    emissive: '#e8d4bc',
+    emissiveMap: contactWide,
+    emissiveIntensity: 0.22,
+    roughness: 0.92,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0,
+  });
+  const contactMatMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), contactMatSurface);
+  contactMatMesh.rotation.x = -Math.PI / 2;
+  contactMatMesh.renderOrder = 3;
+  contactGroup.add(contactMatMesh);
+
   /* ---------------- interaction ---------------- */
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -1585,9 +1831,11 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
   /* ---------------- camera / resize ---------------- */
   const OVERVIEW_FOV = 32;
   const deskLayout = { tall: false, w: 3.9, d: 2.5, x: DESK_CX, z: 2.45, rotY: -0.022, y: DESK_TOP + 0.041 };
+  const contactLayout = { tall: false, w: 6.2, d: 3.4, x: caseCenter, z: 2.48, y: DESK_TOP + 0.048 };
   const lookTarget = new THREE.Vector3();
   const _pv = new THREE.Vector3();
   let deskState = 'off'; // off | opening | on | closing
+  let deskMode = 'about'; // about | contact
   let deskTimeline = null;
 
   function overviewPose() {
@@ -1637,6 +1885,58 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
 
     pencil.position.set(L.x + (tall ? 1.36 : 2.28), DESK_TOP + 0.084, tall ? 2.05 : 2.3);
     pencil.rotation.y = tall ? 0.42 : -0.34;
+
+    // Contact floor mat layout directly beneath the bookcase plinth
+    const C = contactLayout;
+    C.tall = tall;
+    C.w = tall ? 3.55 : 6.45;
+    C.d = tall ? 4.45 : 3.52;
+    C.x = caseCenter;
+    C.z = tall ? 2.98 : 2.48;
+    C.y = DESK_TOP + 0.048;
+
+    const ctex = tall ? contactTall : contactWide;
+    if (contactMatSurface.map !== ctex) {
+      contactMatSurface.map = ctex;
+      contactMatSurface.emissiveMap = ctex;
+      contactMatSurface.needsUpdate = true;
+    }
+    contactMatMesh.scale.set(C.w, C.d, 1);
+    contactMatMesh.position.set(C.x, C.y, C.z);
+
+    contactShadow.scale.set(C.w + 0.72, C.d + 0.62, 1);
+    contactShadow.position.set(C.x, C.y - 0.012, C.z + 0.02);
+  }
+
+  function contactPose() {
+    const C = contactLayout;
+    const el = ((C.tall ? 68 : 73) * Math.PI) / 180;
+    const target = new THREE.Vector3(C.x, C.y, C.z - C.d * 0.14);
+    const dir = new THREE.Vector3(0, Math.sin(el), Math.cos(el));
+    const centre = new THREE.Vector3(C.x, C.y, C.z);
+    const corners = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([sx, sy]) => new THREE.Vector3(centre.x + (sx * C.w) / 2, C.y, centre.z + (sy * C.d) / 2));
+    const xLim = C.tall ? 0.92 : 0.9;
+    const yTop = C.tall ? 0.62 : 0.78;
+    const yBot = 0.88;
+    let dist = 9;
+    for (let i = 0; i < 16; i++) {
+      camera.position.copy(target).addScaledVector(dir, dist);
+      camera.lookAt(target);
+      camera.updateMatrixWorld(true);
+      let ratio = 0;
+      for (const p of corners) {
+        _pv.copy(p).project(camera);
+        ratio = Math.max(ratio, Math.abs(_pv.x) / xLim, _pv.y / yTop, -_pv.y / yBot);
+      }
+      if (Math.abs(ratio - 1) < 0.002) break;
+      dist = Math.max(3.8, Math.min(34, dist * ratio));
+    }
+    return { pos: target.clone().addScaledVector(dir, dist), target };
   }
 
   // Camera pose that frames the note on the desk, fitted to any viewport.
@@ -1678,9 +1978,22 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     camera.lookAt(lookTarget);
   }
 
+  function setDeskPropsVisible(show) {
+    blotter.visible = show;
+    aboutPaper.visible = show;
+    aboutShadow.visible = show;
+    pencil.visible = show;
+  }
+
   function openAbout() {
     if (deskState !== 'off') return;
+    deskMode = 'about';
     deskState = 'opening';
+    contactGroup.visible = false;
+    floorPlankMat.opacity = 0;
+    contactMatSurface.opacity = 0;
+    contactShadowMat.opacity = 0;
+    setDeskPropsVisible(true);
     canvas.style.cursor = 'pointer';
     const pose = deskPose();
     if (deskTimeline) deskTimeline.kill();
@@ -1699,6 +2012,34 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
       .fromTo(deskLight, { intensity: DESK_LIGHT_BASE }, { intensity: DESK_LIGHT_I, duration: 1.3, ease: 'power2.out' }, 0.25);
   }
 
+  function openContact() {
+    if (deskState !== 'off') return;
+    deskMode = 'contact';
+    deskState = 'opening';
+    canvas.style.cursor = 'pointer';
+    contactGroup.visible = true;
+    const pose = contactPose();
+    if (deskTimeline) deskTimeline.kill();
+    gsap.killTweensOf(camera.position);
+    gsap.killTweensOf(lookTarget);
+    deskTimeline = gsap
+      .timeline({
+        onComplete: () => {
+          deskTimeline = null;
+          deskState = 'on';
+          setDeskPropsVisible(false);
+          setPose(contactPose());
+        },
+      })
+      .to(camera.position, { x: pose.pos.x, y: pose.pos.y, z: pose.pos.z, duration: 1.55, ease: 'power3.inOut' }, 0)
+      .to(lookTarget, { x: pose.target.x, y: pose.target.y, z: pose.target.z, duration: 1.55, ease: 'power3.inOut' }, 0)
+      .to(floorPlankMat, { opacity: 1, duration: 0.75, ease: 'power2.out' }, 0.12)
+      .to(contactShadowMat, { opacity: 0.62, duration: 0.85, ease: 'power2.out' }, 0.18)
+      .to(contactMatSurface, { opacity: 1, duration: 0.85, ease: 'power2.out' }, 0.22)
+      .fromTo(deskLight, { intensity: DESK_LIGHT_BASE }, { intensity: 16, duration: 1.25, ease: 'power2.out' }, 0.2)
+      .add(() => setDeskPropsVisible(false), 0.35);
+  }
+
   function closeAbout(onClosed) {
     if (deskState === 'off') {
       if (onClosed) onClosed();
@@ -1706,6 +2047,7 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     }
     if (deskState === 'closing') return;
     deskState = 'closing';
+    const wasContact = deskMode === 'contact';
     const pose = overviewPose();
     if (deskTimeline) {
       deskTimeline.kill();
@@ -1718,6 +2060,9 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
         onComplete: () => {
           deskTimeline = null;
           deskState = 'off';
+          deskMode = 'about';
+          contactGroup.visible = false;
+          setDeskPropsVisible(true);
           setPose(overviewPose());
           canvas.style.cursor = enabled ? 'default' : 'auto';
           if (onClosed) onClosed();
@@ -1726,6 +2071,17 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
       .to(camera.position, { x: pose.pos.x, y: pose.pos.y, z: pose.pos.z, duration: 1.2, ease: 'power3.inOut' }, 0)
       .to(lookTarget, { x: pose.target.x, y: pose.target.y, z: pose.target.z, duration: 1.2, ease: 'power3.inOut' }, 0)
       .to(deskLight, { intensity: DESK_LIGHT_BASE, duration: 0.6, ease: 'power2.in' }, 0);
+    if (wasContact) {
+      deskTimeline
+        .to(contactMatSurface, { opacity: 0, duration: 0.5, ease: 'power2.in' }, 0)
+        .to(contactShadowMat, { opacity: 0, duration: 0.45, ease: 'power2.in' }, 0)
+        .to(floorPlankMat, { opacity: 0, duration: 0.55, ease: 'power2.in' }, 0.05)
+        .add(() => setDeskPropsVisible(true), 0.35);
+    }
+  }
+
+  function closeContact(onClosed) {
+    closeAbout(onClosed);
   }
 
   function resize() {
@@ -1736,7 +2092,7 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     applyDeskLayout(aspect);
-    if (deskState === 'on') setPose(deskPose());
+    if (deskState === 'on') setPose(deskMode === 'contact' ? contactPose() : deskPose());
     else if (deskState === 'off') setPose(overviewPose());
   }
   window.addEventListener('resize', resize);
@@ -1783,6 +2139,8 @@ export function createRoom(canvas, { onSelect, onHover, onPointerMove } = {}) {
     closeBook,
     openAbout,
     closeAbout,
+    openContact,
+    closeContact,
     setEnabled,
     enter,
     get activeIndex() {

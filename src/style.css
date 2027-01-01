@@ -306,9 +306,21 @@ body.desk-open .brand {
   transition-duration: 0.4s;
 }
 
-body.desk-open .hint {
+body.desk-open .hint,
+body.contact-open .hint {
   opacity: 0;
   transition-delay: 0s;
+}
+
+body.desk-open .top-link[data-open='about']::after,
+body.contact-open .top-link[data-open='contact']::after {
+  opacity: 0.78;
+  transform: scaleX(1);
+}
+
+body.desk-open .top-link[data-open='about'],
+body.contact-open .top-link[data-open='contact'] {
+  color: #fff9ef;
 }
 
 .hint-line {
