@@ -531,6 +531,11 @@ function setSpreadPage(nextIndex, animate = true) {
   apply();
 
   // Real Flipbook sheet turning right -> left (forward) or left -> right (backward)
+  const rightBg = demoPanel.style.backgroundColor || '#141210';
+  flipSheet.style.background = forward
+    ? `linear-gradient(90deg, ${rightBg} 0%, #1c1916 88%, #100e0c 100%)`
+    : 'linear-gradient(270deg, #e8dfd0 0%, #f5f1e8 18%, #f4f0e7 88%, #e4dac9 100%)';
+
   gsap.set(flipSheet, {
     left: forward ? '50%' : '0%',
     transformOrigin: forward ? 'left center' : 'right center',
