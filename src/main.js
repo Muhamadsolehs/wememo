@@ -903,26 +903,46 @@ demoPanel?.addEventListener('click', (e) => {
   inlinePhotoInput.click();
 });
 
-inlinePhotoInput?.addEventListener('change', (e) => {
+function compressImageFile(file, maxDim = 720, quality = 0.8) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      img.src = typeof reader.result === 'string' ? reader.result : '';
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+inlinePhotoInput?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file || !uploadTarget || detailIndex < 0) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const dataUrl = typeof reader.result === 'string' ? reader.result : null;
-    if (!dataUrl) return;
-    const exp = getBook(detailIndex);
-    if (!pageOverrides[exp.id]) pageOverrides[exp.id] = {};
-    const prev = pageOverrides[exp.id][spreadIndex] || {};
-    if (uploadTarget.type === 'left') {
-      pageOverrides[exp.id][spreadIndex] = { ...prev, photo: dataUrl };
-    } else {
-      const tiles = { ...(prev.tiles || {}), [uploadTarget.tileIdx]: dataUrl };
-      pageOverrides[exp.id][spreadIndex] = { ...prev, tiles };
-    }
-    savePageOverrides(pageOverrides);
-    setSpreadPage(spreadIndex, false);
-  };
-  reader.readAsDataURL(file);
+  const dataUrl = await compressImageFile(file);
+  if (!dataUrl) return;
+  const exp = getBook(detailIndex);
+  if (!pageOverrides[exp.id]) pageOverrides[exp.id] = {};
+  const prev = pageOverrides[exp.id][spreadIndex] || {};
+  if (uploadTarget.type === 'left') {
+    pageOverrides[exp.id][spreadIndex] = { ...prev, photo: dataUrl };
+  } else {
+    const tiles = { ...(prev.tiles || {}), [uploadTarget.tileIdx]: dataUrl };
+    pageOverrides[exp.id][spreadIndex] = { ...prev, tiles };
+  }
+  savePageOverrides(pageOverrides);
+  setSpreadPage(spreadIndex, false);
 });
 detailScroll.addEventListener('click', (e) => {
   if (e.target === detailScroll || e.target === detailEl) closeDetail();
