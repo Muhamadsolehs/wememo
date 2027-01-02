@@ -49,7 +49,34 @@ const flipSheet = $('#flip-sheet');
 const spreadPrev = $('#spread-prev');
 const spreadNext = $('#spread-next');
 const spreadIndicator = $('#spread-indicator');
+const spreadEditBtn = $('#spread-edit');
+const pageEditor = $('#page-editor');
+const pageEditorForm = $('#page-editor-form');
+const editorClose = $('#editor-close');
+const editorReset = $('#editor-reset');
+const editorInputTitle = $('#editor-input-title');
+const editorInputSub = $('#editor-input-sub');
+const editorInputBody = $('#editor-input-body');
+const editorInputPhoto = $('#editor-input-photo');
 const hoverLabel = $('#hover-label');
+
+const STORAGE_KEY = 'interaction-library:page-overrides:v1';
+function loadPageOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+function savePageOverrides(data) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (err) {
+    console.warn('Could not save page overrides', err);
+  }
+}
+let pageOverrides = loadPageOverrides();
+let pendingPhotoDataUrl = null;
 
 let room = null;
 let imageCache = {};
@@ -506,17 +533,19 @@ function setSpreadPage(nextIndex, animate = true) {
   if (!data) return;
 
   const apply = () => {
+    const exp = detailIndex >= 0 ? getBook(detailIndex) : null;
+    const saved = exp ? pageOverrides[exp.id]?.[clamped] : null;
     pageNum.textContent = clamped === 0 ? data.page : pad2(clamped * 2 + 1);
-    detailTitle.textContent = data.title;
-    detailSub.textContent = data.subtitle;
-    detailBody.textContent = data.body;
+    detailTitle.textContent = saved?.title ?? data.title;
+    detailSub.textContent = saved?.subtitle ?? data.subtitle;
+    detailBody.textContent = saved?.body ?? data.body;
     detailMade.textContent = data.made;
     detailBuilt.textContent = data.built;
     pageHow.innerHTML = data.how.map((line) => `<p>${line}</p>`).join('');
     const photoKey = `p${((detailIndex + clamped) % 9) + 1}`;
-    const src = IMAGES[photoKey];
+    const src = saved?.photo || IMAGES[photoKey];
     if (src) {
-      pageThumb.innerHTML = `<img src="${src}" alt="${data.title} — ${data.subtitle}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:2px" />`;
+      pageThumb.innerHTML = `<img src="${src}" alt="${detailTitle.textContent} — ${detailSub.textContent}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:2px" />`;
     }
     updateSpreadNav();
   };
@@ -803,6 +832,68 @@ spreadPrev.addEventListener('click', () => {
 });
 spreadNext.addEventListener('click', () => {
   if (mode === 'detail' && spreadIndex < currentSpreads.length - 1) setSpreadPage(spreadIndex + 1);
+});
+
+function openPageEditor() {
+  if (mode !== 'detail' || detailIndex < 0) return;
+  const exp = getBook(detailIndex);
+  const data = currentSpreads[spreadIndex];
+  const saved = pageOverrides[exp.id]?.[spreadIndex];
+  editorInputTitle.value = saved?.title ?? data.title;
+  editorInputSub.value = saved?.subtitle ?? data.subtitle;
+  editorInputBody.value = saved?.body ?? data.body;
+  editorInputPhoto.value = '';
+  pendingPhotoDataUrl = null;
+  pageEditor.hidden = false;
+  editorInputTitle.focus();
+}
+
+function closePageEditor() {
+  pageEditor.hidden = true;
+}
+
+spreadEditBtn?.addEventListener('click', openPageEditor);
+editorClose?.addEventListener('click', closePageEditor);
+pageEditor?.addEventListener('click', (e) => {
+  if (e.target === pageEditor) closePageEditor();
+});
+
+editorInputPhoto?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingPhotoDataUrl = typeof reader.result === 'string' ? reader.result : null;
+  };
+  reader.readAsDataURL(file);
+});
+
+pageEditorForm?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (detailIndex < 0) return;
+  const exp = getBook(detailIndex);
+  if (!pageOverrides[exp.id]) pageOverrides[exp.id] = {};
+  const prev = pageOverrides[exp.id][spreadIndex] || {};
+  pageOverrides[exp.id][spreadIndex] = {
+    title: editorInputTitle.value.trim() || exp.title,
+    subtitle: editorInputSub.value.trim(),
+    body: editorInputBody.value.trim(),
+    photo: pendingPhotoDataUrl || prev.photo || null,
+  };
+  savePageOverrides(pageOverrides);
+  setSpreadPage(spreadIndex, false);
+  closePageEditor();
+});
+
+editorReset?.addEventListener('click', () => {
+  if (detailIndex < 0) return;
+  const exp = getBook(detailIndex);
+  if (pageOverrides[exp.id]) {
+    delete pageOverrides[exp.id][spreadIndex];
+    savePageOverrides(pageOverrides);
+  }
+  setSpreadPage(spreadIndex, false);
+  closePageEditor();
 });
 detailScroll.addEventListener('click', (e) => {
   if (e.target === detailScroll || e.target === detailEl) closeDetail();

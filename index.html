@@ -146,7 +146,37 @@
           <button class="spread-btn" type="button" id="spread-next" aria-label="Next pages">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 6l6 6-6 6" /></svg>
           </button>
+          <button class="spread-edit-btn" type="button" id="spread-edit" aria-label="Edit this page">Edit</button>
         </nav>
+
+        <div class="page-editor" id="page-editor" hidden aria-modal="true" role="dialog" aria-labelledby="editor-title">
+          <form class="page-editor-card" id="page-editor-form">
+            <div class="page-editor-head">
+              <h3 id="editor-title">Edit Halaman</h3>
+              <button type="button" class="page-editor-close" id="editor-close" aria-label="Tutup">✕</button>
+            </div>
+            <label class="editor-field">
+              <span>Judul</span>
+              <input type="text" id="editor-input-title" required />
+            </label>
+            <label class="editor-field">
+              <span>Subjudul</span>
+              <input type="text" id="editor-input-sub" />
+            </label>
+            <label class="editor-field">
+              <span>Keterangan</span>
+              <textarea id="editor-input-body" rows="4"></textarea>
+            </label>
+            <label class="editor-field">
+              <span>Foto Halaman</span>
+              <input type="file" id="editor-input-photo" accept="image/*" />
+            </label>
+            <div class="editor-actions">
+              <button type="button" class="editor-btn-secondary" id="editor-reset">Reset</button>
+              <button type="submit" class="editor-btn-primary">Simpan</button>
+            </div>
+          </form>
+        </div>
       </section>
 
       <!-- About / Contact -->

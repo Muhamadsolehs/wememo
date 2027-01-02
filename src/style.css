@@ -1112,6 +1112,128 @@ body.detail-open .top-actions {
   color: rgba(243, 233, 216, 0.88);
 }
 
+.spread-edit-btn {
+  margin-left: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(224, 178, 119, 0.18);
+  color: #f4d6a8;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  transition: background 0.2s ease;
+}
+
+.spread-edit-btn:hover {
+  background: rgba(224, 178, 119, 0.3);
+}
+
+.page-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(8, 6, 5, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.page-editor[hidden] {
+  display: none;
+}
+
+.page-editor-card {
+  width: min(92vw, 420px);
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 228, 194, 0.16);
+  background: #1a1410;
+  color: #f3e9d8;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.65);
+}
+
+.page-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.page-editor-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.page-editor-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: rgba(243, 233, 216, 0.7);
+}
+
+.page-editor-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: rgba(243, 233, 216, 0.75);
+}
+
+.editor-field input[type='text'],
+.editor-field textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 232, 204, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f7efe2;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.editor-field input[type='file'] {
+  font-size: 12px;
+  color: rgba(243, 233, 216, 0.8);
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.editor-btn-secondary,
+.editor-btn-primary {
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.editor-btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e6dac8;
+}
+
+.editor-btn-primary {
+  background: #d9a46a;
+  color: #1c140e;
+}
+
 .page-left > * {
   position: relative;
   z-index: 1;
