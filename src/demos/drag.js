@@ -25,6 +25,9 @@ export function mountDrag(root, exp, ctx) {
             : `<div class="drag-tile" data-tile="${i}" tabindex="-1">
                  <img src="${t.src}" alt="${t.label}" draggable="false" />
                  <span class="drag-cap"><i></i>${t.label}</span>
+                 <button type="button" class="inline-upload-btn" data-tile-upload="${i}" aria-label="Ganti foto ${t.label}" title="Ganti foto">
+                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                 </button>
                </div>`,
         )
         .join('')}
@@ -98,6 +101,7 @@ export function mountDrag(root, exp, ctx) {
   }
 
   function onPointerDown(e) {
+    if (e.target.closest('.inline-upload-btn')) return;
     if (e.button !== undefined && e.button !== 0) return;
     const el = e.currentTarget;
     const tile = tiles[Number(el.dataset.tile)];

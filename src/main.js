@@ -50,14 +50,7 @@ const spreadPrev = $('#spread-prev');
 const spreadNext = $('#spread-next');
 const spreadIndicator = $('#spread-indicator');
 const spreadEditBtn = $('#spread-edit');
-const pageEditor = $('#page-editor');
-const pageEditorForm = $('#page-editor-form');
-const editorClose = $('#editor-close');
-const editorReset = $('#editor-reset');
-const editorInputTitle = $('#editor-input-title');
-const editorInputSub = $('#editor-input-sub');
-const editorInputBody = $('#editor-input-body');
-const editorInputPhoto = $('#editor-input-photo');
+const inlinePhotoInput = $('#inline-photo-input');
 const hoverLabel = $('#hover-label');
 
 const STORAGE_KEY = 'interaction-library:page-overrides:v1';
@@ -76,8 +69,8 @@ function savePageOverrides(data) {
   }
 }
 let pageOverrides = loadPageOverrides();
-let pendingPhotoDataUrl = null;
-let pendingTilePhotos = {};
+let editMode = false;
+let uploadTarget = null; // { type: 'left' } | { type: 'tile', tileIdx: string }
 
 let room = null;
 let imageCache = {};
@@ -564,7 +557,7 @@ function setSpreadPage(nextIndex, animate = true) {
     const photoKey = `p${((detailIndex + clamped) % 9) + 1}`;
     const src = saved?.photo || IMAGES[photoKey];
     if (src) {
-      pageThumb.innerHTML = `<img src="${src}" alt="${detailTitle.textContent} — ${detailSub.textContent}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:2px" />`;
+      pageThumb.innerHTML = `<img src="${src}" alt="${detailTitle.textContent} — ${detailSub.textContent}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:2px" /><button type="button" class="inline-upload-btn" data-left-upload aria-label="Ganti foto halaman" title="Ganti foto"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></button>`;
     }
     if (exp && saved?.tiles) {
       try {
@@ -858,87 +851,78 @@ spreadNext.addEventListener('click', () => {
   if (mode === 'detail' && spreadIndex < currentSpreads.length - 1) setSpreadPage(spreadIndex + 1);
 });
 
-function openPageEditor() {
-  if (mode !== 'detail' || detailIndex < 0) return;
-  const exp = getBook(detailIndex);
-  const data = currentSpreads[spreadIndex];
-  const saved = pageOverrides[exp.id]?.[spreadIndex];
-  editorInputTitle.value = saved?.title ?? data.title;
-  editorInputSub.value = saved?.subtitle ?? data.subtitle;
-  editorInputBody.value = saved?.body ?? data.body;
-  editorInputPhoto.value = '';
-  pendingPhotoDataUrl = null;
-  pendingTilePhotos = {};
-  $$('.editor-tile-input').forEach((inp) => {
-    inp.value = '';
+function setEditMode(on) {
+  editMode = on;
+  document.body.classList.toggle('is-editing', on);
+  spreadEditBtn.setAttribute('aria-pressed', String(on));
+  spreadEditBtn.textContent = on ? 'Selesai' : 'Edit';
+  [detailTitle, detailSub, detailBody].forEach((el) => {
+    if (on) el.setAttribute('contenteditable', 'true');
+    else el.removeAttribute('contenteditable');
   });
-  pageEditor.hidden = false;
-  editorInputTitle.focus();
 }
 
-function closePageEditor() {
-  pageEditor.hidden = true;
-}
-
-spreadEditBtn?.addEventListener('click', openPageEditor);
-editorClose?.addEventListener('click', closePageEditor);
-pageEditor?.addEventListener('click', (e) => {
-  if (e.target === pageEditor) closePageEditor();
-});
-
-editorInputPhoto?.addEventListener('change', (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    pendingPhotoDataUrl = typeof reader.result === 'string' ? reader.result : null;
-  };
-  reader.readAsDataURL(file);
-});
-
-$$('.editor-tile-input').forEach((inp) => {
-  inp.addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    const tileIdx = inp.dataset.tile;
-    if (!file || tileIdx === undefined) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        pendingTilePhotos[tileIdx] = reader.result;
-      }
-    };
-    reader.readAsDataURL(file);
-  });
-});
-
-pageEditorForm?.addEventListener('submit', (e) => {
-  e.preventDefault();
+function saveInlineText() {
   if (detailIndex < 0) return;
   const exp = getBook(detailIndex);
   if (!pageOverrides[exp.id]) pageOverrides[exp.id] = {};
   const prev = pageOverrides[exp.id][spreadIndex] || {};
-  const mergedTiles = { ...(prev.tiles || {}), ...pendingTilePhotos };
   pageOverrides[exp.id][spreadIndex] = {
-    title: editorInputTitle.value.trim() || exp.title,
-    subtitle: editorInputSub.value.trim(),
-    body: editorInputBody.value.trim(),
-    photo: pendingPhotoDataUrl || prev.photo || null,
-    tiles: Object.keys(mergedTiles).length ? mergedTiles : null,
+    ...prev,
+    title: detailTitle.textContent.trim(),
+    subtitle: detailSub.textContent.trim(),
+    body: detailBody.textContent.trim(),
   };
   savePageOverrides(pageOverrides);
-  setSpreadPage(spreadIndex, false);
-  closePageEditor();
+}
+
+[detailTitle, detailSub, detailBody].forEach((el) => {
+  el.addEventListener('input', saveInlineText);
+  el.addEventListener('blur', saveInlineText);
 });
 
-editorReset?.addEventListener('click', () => {
-  if (detailIndex < 0) return;
-  const exp = getBook(detailIndex);
-  if (pageOverrides[exp.id]) {
-    delete pageOverrides[exp.id][spreadIndex];
+spreadEditBtn?.addEventListener('click', () => {
+  if (mode !== 'detail') return;
+  setEditMode(!editMode);
+});
+
+pageThumb?.addEventListener('click', (e) => {
+  if (!editMode || mode !== 'detail') return;
+  e.stopPropagation();
+  uploadTarget = { type: 'left' };
+  inlinePhotoInput.value = '';
+  inlinePhotoInput.click();
+});
+
+demoPanel?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-tile-upload]');
+  if (!btn || !editMode || mode !== 'detail') return;
+  e.stopPropagation();
+  uploadTarget = { type: 'tile', tileIdx: btn.dataset.tileUpload };
+  inlinePhotoInput.value = '';
+  inlinePhotoInput.click();
+});
+
+inlinePhotoInput?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file || !uploadTarget || detailIndex < 0) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = typeof reader.result === 'string' ? reader.result : null;
+    if (!dataUrl) return;
+    const exp = getBook(detailIndex);
+    if (!pageOverrides[exp.id]) pageOverrides[exp.id] = {};
+    const prev = pageOverrides[exp.id][spreadIndex] || {};
+    if (uploadTarget.type === 'left') {
+      pageOverrides[exp.id][spreadIndex] = { ...prev, photo: dataUrl };
+    } else {
+      const tiles = { ...(prev.tiles || {}), [uploadTarget.tileIdx]: dataUrl };
+      pageOverrides[exp.id][spreadIndex] = { ...prev, tiles };
+    }
     savePageOverrides(pageOverrides);
-  }
-  setSpreadPage(spreadIndex, false);
-  closePageEditor();
+    setSpreadPage(spreadIndex, false);
+  };
+  reader.readAsDataURL(file);
 });
 detailScroll.addEventListener('click', (e) => {
   if (e.target === detailScroll || e.target === detailEl) closeDetail();

@@ -1128,6 +1128,50 @@ body.detail-open .top-actions {
   background: rgba(224, 178, 119, 0.3);
 }
 
+.spread-edit-btn[aria-pressed='true'] {
+  background: #d9a46a;
+  color: #1c140e;
+}
+
+.inline-upload-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: none;
+  place-items: center;
+  background: rgba(18, 13, 10, 0.78);
+  border: 1px solid rgba(255, 232, 200, 0.45);
+  color: #f7efe2;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.inline-upload-btn:hover {
+  background: rgba(217, 164, 106, 0.92);
+  color: #1c140e;
+}
+
+body.is-editing .inline-upload-btn {
+  display: grid;
+}
+
+body.is-editing #page-thumb {
+  position: relative;
+  cursor: pointer;
+}
+
+body.is-editing [contenteditable='true'] {
+  outline: 1px dashed rgba(176, 86, 45, 0.55);
+  outline-offset: 4px;
+  border-radius: 4px;
+  cursor: text;
+}
+
 .page-editor {
   position: fixed;
   inset: 0;
