@@ -1209,6 +1209,17 @@ body.detail-open .top-actions {
   color: rgba(243, 233, 216, 0.8);
 }
 
+.editor-tiles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.editor-tiles-grid input[type='file'] {
+  width: 100%;
+  font-size: 11px;
+}
+
 .editor-actions {
   display: flex;
   justify-content: flex-end;

@@ -168,9 +168,27 @@
               <textarea id="editor-input-body" rows="4"></textarea>
             </label>
             <label class="editor-field">
-              <span>Foto Halaman</span>
+              <span>Foto Halaman (Kiri)</span>
               <input type="file" id="editor-input-photo" accept="image/*" />
             </label>
+            <div class="editor-tiles-grid">
+              <label class="editor-field">
+                <span>Foto Kanan 1</span>
+                <input type="file" class="editor-tile-input" data-tile="0" accept="image/*" />
+              </label>
+              <label class="editor-field">
+                <span>Foto Kanan 2</span>
+                <input type="file" class="editor-tile-input" data-tile="2" accept="image/*" />
+              </label>
+              <label class="editor-field">
+                <span>Foto Kanan 3</span>
+                <input type="file" class="editor-tile-input" data-tile="3" accept="image/*" />
+              </label>
+              <label class="editor-field">
+                <span>Foto Kanan 4</span>
+                <input type="file" class="editor-tile-input" data-tile="4" accept="image/*" />
+              </label>
+            </div>
             <div class="editor-actions">
               <button type="button" class="editor-btn-secondary" id="editor-reset">Reset</button>
               <button type="submit" class="editor-btn-primary">Simpan</button>

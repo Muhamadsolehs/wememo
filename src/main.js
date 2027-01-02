@@ -77,6 +77,7 @@ function savePageOverrides(data) {
 }
 let pageOverrides = loadPageOverrides();
 let pendingPhotoDataUrl = null;
+let pendingTilePhotos = {};
 
 let room = null;
 let imageCache = {};
@@ -524,6 +525,24 @@ function updateSpreadNav() {
   spreadNext.disabled = spreadIndex >= currentSpreads.length - 1;
 }
 
+function mountRightDrag(exp, customTiles = {}) {
+  if (destroyDemo) {
+    const old = destroyDemo;
+    destroyDemo = null;
+    try {
+      old();
+    } catch (err) {
+      console.warn('Could not clean up previous demo', err);
+    }
+  }
+  demoPanel.innerHTML = '<div class="demo-root" id="demo-root"></div>';
+  const demoRoot = demoPanel.querySelector('#demo-root');
+  const mount = DEMO_MOUNTS.drag;
+  if (!mount) throw new Error('No drag demo');
+  const cleanup = mount(demoRoot, exp, { images: imageCache, imageUrls: IMAGES, gsap, customTiles });
+  destroyDemo = typeof cleanup === 'function' ? cleanup : () => {};
+}
+
 function setSpreadPage(nextIndex, animate = true) {
   const prevIndex = spreadIndex;
   const clamped = clamp(nextIndex, 0, Math.max(0, currentSpreads.length - 1));
@@ -546,6 +565,13 @@ function setSpreadPage(nextIndex, animate = true) {
     const src = saved?.photo || IMAGES[photoKey];
     if (src) {
       pageThumb.innerHTML = `<img src="${src}" alt="${detailTitle.textContent} — ${detailSub.textContent}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:2px" />`;
+    }
+    if (exp && saved?.tiles) {
+      try {
+        mountRightDrag(exp, saved.tiles);
+      } catch (err) {
+        console.warn('Could not remount drag tiles', err);
+      }
     }
     updateSpreadNav();
   };
@@ -619,10 +645,8 @@ function fillDetail(index) {
   demoPanel.innerHTML = '<div class="demo-root" id="demo-root"></div>';
   const demoRoot = demoPanel.querySelector('#demo-root');
   try {
-    const mount = DEMO_MOUNTS.drag;
-    if (!mount) throw new Error('No drag demo');
-    const cleanup = mount(demoRoot, exp, { images: imageCache, imageUrls: IMAGES, gsap });
-    destroyDemo = typeof cleanup === 'function' ? cleanup : () => {};
+    const savedTiles = pageOverrides[exp.id]?.[0]?.tiles || {};
+    mountRightDrag(exp, savedTiles);
   } catch (err) {
     console.error(`Demo "${exp.id}" failed to start:`, err);
     demoRoot.innerHTML = '';
@@ -844,6 +868,10 @@ function openPageEditor() {
   editorInputBody.value = saved?.body ?? data.body;
   editorInputPhoto.value = '';
   pendingPhotoDataUrl = null;
+  pendingTilePhotos = {};
+  $$('.editor-tile-input').forEach((inp) => {
+    inp.value = '';
+  });
   pageEditor.hidden = false;
   editorInputTitle.focus();
 }
@@ -868,17 +896,34 @@ editorInputPhoto?.addEventListener('change', (e) => {
   reader.readAsDataURL(file);
 });
 
+$$('.editor-tile-input').forEach((inp) => {
+  inp.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    const tileIdx = inp.dataset.tile;
+    if (!file || tileIdx === undefined) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        pendingTilePhotos[tileIdx] = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+});
+
 pageEditorForm?.addEventListener('submit', (e) => {
   e.preventDefault();
   if (detailIndex < 0) return;
   const exp = getBook(detailIndex);
   if (!pageOverrides[exp.id]) pageOverrides[exp.id] = {};
   const prev = pageOverrides[exp.id][spreadIndex] || {};
+  const mergedTiles = { ...(prev.tiles || {}), ...pendingTilePhotos };
   pageOverrides[exp.id][spreadIndex] = {
     title: editorInputTitle.value.trim() || exp.title,
     subtitle: editorInputSub.value.trim(),
     body: editorInputBody.value.trim(),
     photo: pendingPhotoDataUrl || prev.photo || null,
+    tiles: Object.keys(mergedTiles).length ? mergedTiles : null,
   };
   savePageOverrides(pageOverrides);
   setSpreadPage(spreadIndex, false);

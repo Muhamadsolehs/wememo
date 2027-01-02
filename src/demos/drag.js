@@ -2,13 +2,13 @@ import gsap from 'gsap';
 import { clamp, lerp } from './util.js';
 
 export function mountDrag(root, exp, ctx) {
-  const { imageUrls } = ctx;
+  const { imageUrls, customTiles = {} } = ctx;
   const photoTiles = [
-    { src: imageUrls.p4, label: 'Salt air', fx: 0.27, fy: 0.25, rot: -7 },
+    { src: customTiles[0] || imageUrls.p4, label: 'Salt air', fx: 0.27, fy: 0.25, rot: -7 },
     { type: true, label: 'Loose tiles', fx: 0.74, fy: 0.22, rot: 6 },
-    { src: imageUrls.p6, label: 'Six o’clock', fx: 0.72, fy: 0.54, rot: 4 },
-    { src: imageUrls.p1, label: 'Pink linen', fx: 0.27, fy: 0.62, rot: -3 },
-    { src: imageUrls.p2, label: 'Slow morning', fx: 0.51, fy: 0.86, rot: 2 },
+    { src: customTiles[2] || imageUrls.p6, label: 'Six o’clock', fx: 0.72, fy: 0.54, rot: 4 },
+    { src: customTiles[3] || imageUrls.p1, label: 'Pink linen', fx: 0.27, fy: 0.62, rot: -3 },
+    { src: customTiles[4] || imageUrls.p2, label: 'Slow morning', fx: 0.51, fy: 0.86, rot: 2 },
   ];
 
   root.innerHTML = `
