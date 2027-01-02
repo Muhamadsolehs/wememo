@@ -9,6 +9,12 @@ import { preloadImages, IMAGES } from './assets.js';
 import { createRoom } from './scene.js';
 import { DEMO_MOUNTS } from './demos/index.js';
 import { thumbHTML } from './thumbs.js';
+import {
+  isFirebaseReady,
+  fetchAllPageOverrides,
+  uploadPagePhoto,
+  savePageOverrideToCloud,
+} from './firebase.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -867,13 +873,15 @@ function saveInlineText() {
   const exp = getBook(detailIndex);
   if (!pageOverrides[exp.id]) pageOverrides[exp.id] = {};
   const prev = pageOverrides[exp.id][spreadIndex] || {};
-  pageOverrides[exp.id][spreadIndex] = {
+  const nextData = {
     ...prev,
     title: detailTitle.textContent.trim(),
     subtitle: detailSub.textContent.trim(),
     body: detailBody.textContent.trim(),
   };
+  pageOverrides[exp.id][spreadIndex] = nextData;
   savePageOverrides(pageOverrides);
+  savePageOverrideToCloud(exp.id, spreadIndex, nextData).catch((err) => console.warn('Cloud save failed', err));
 }
 
 [detailTitle, detailSub, detailBody].forEach((el) => {
@@ -936,12 +944,17 @@ inlinePhotoInput?.addEventListener('change', async (e) => {
   if (!pageOverrides[exp.id]) pageOverrides[exp.id] = {};
   const prev = pageOverrides[exp.id][spreadIndex] || {};
   if (uploadTarget.type === 'left') {
-    pageOverrides[exp.id][spreadIndex] = { ...prev, photo: dataUrl };
+    const photoUrl = await uploadPagePhoto(exp.id, spreadIndex, 'left', dataUrl).catch(() => dataUrl);
+    pageOverrides[exp.id][spreadIndex] = { ...prev, photo: photoUrl };
   } else {
-    const tiles = { ...(prev.tiles || {}), [uploadTarget.tileIdx]: dataUrl };
+    const photoUrl = await uploadPagePhoto(exp.id, spreadIndex, `tile_${uploadTarget.tileIdx}`, dataUrl).catch(() => dataUrl);
+    const tiles = { ...(prev.tiles || {}), [uploadTarget.tileIdx]: photoUrl };
     pageOverrides[exp.id][spreadIndex] = { ...prev, tiles };
   }
   savePageOverrides(pageOverrides);
+  savePageOverrideToCloud(exp.id, spreadIndex, pageOverrides[exp.id][spreadIndex]).catch((err) =>
+    console.warn('Cloud save failed', err),
+  );
   setSpreadPage(spreadIndex, false);
 });
 detailScroll.addEventListener('click', (e) => {
@@ -1049,6 +1062,16 @@ window.addEventListener('keydown', (e) => {
 
 async function boot() {
   buildCovers();
+  if (isFirebaseReady()) {
+    fetchAllPageOverrides()
+      .then((cloud) => {
+        if (cloud) {
+          pageOverrides = { ...pageOverrides, ...cloud };
+          savePageOverrides(pageOverrides);
+        }
+      })
+      .catch((err) => console.warn('Could not fetch cloud overrides', err));
+  }
 
   // wait for photographs + the variable font so canvas text and spines are sharp
   try {
